@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -129,6 +129,14 @@ export default (opsi = {}) => ({
                 }));
                 this.terisi.push(baris.length ? `${baris.length} baris barang` : 'satu baris senilai total');
             }
+        } else if (this.mode === 'jurnal') {
+            // Total masuk ke debit baris pertama dan kredit baris kedua — hanya bila
+            // belum ada angka sama sekali. Akunnya tetap dipilih pengguna.
+            const angka = [...this.cakupan().querySelectorAll('input[name$="[debit]"], input[name$="[kredit]"]')];
+            if (hasil.total && angka.every((el) => !(Number(el.value) > 0))) {
+                window.dispatchEvent(new CustomEvent('nota-jumlah', { detail: { total: hasil.total } }));
+                this.terisi.push('jumlah debit & kredit');
+            }
         } else if (hasil.total) {
             atur('jumlah', hasil.total, 'jumlah');
         }
@@ -145,7 +153,7 @@ export default (opsi = {}) => ({
             // Di nota penjualan, nama di kepala nota biasanya nama usaha sendiri —
             // keterangan hanya diisi bila pelanggannya dikenali.
             const nama = this.mode === 'penjualan' ? kontak?.nama : (kontak?.nama || hasil.toko);
-            const awalan = { pembelian: 'Pembelian dari ', penjualan: 'Penjualan ke ' }[this.mode]
+            const awalan = { pembelian: 'Pembelian dari ', penjualan: 'Penjualan ke ', jurnal: 'Sesuai nota ' }[this.mode]
                 ?? (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
             if (nama) atur('keterangan', awalan + nama, 'keterangan');
         }

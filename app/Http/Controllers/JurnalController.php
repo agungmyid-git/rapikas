@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\Akun;
 use App\Models\Jurnal;
 use App\Models\Kontak;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
  */
 class JurnalController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(private JurnalService $jurnal) {}
 
     public function index(Request $request)
@@ -55,6 +58,7 @@ class JurnalController extends Controller
     public function simpan(Request $request)
     {
         [$data, $baris] = $this->sahkan($request);
+        $this->sahkanBukti($request);
 
         $jurnal = $this->jurnal->buat($data, $baris);
 
@@ -62,12 +66,14 @@ class JurnalController extends Controller
             $this->jurnal->posting($jurnal);
         }
 
-        return redirect()->route('jurnal.show', $jurnal)->with('pesan', "Jurnal {$jurnal->nomor} tersimpan.");
+        return $this->lampirkanBukti($request, $jurnal,
+            redirect()->route('jurnal.show', $jurnal)->with('pesan', "Jurnal {$jurnal->nomor} tersimpan."));
     }
 
     public function perbarui(Request $request, Jurnal $jurnal)
     {
         [$data, $baris] = $this->sahkan($request);
+        $this->sahkanBukti($request);
 
         $this->jurnal->ubah($jurnal, $data, $baris);
 
@@ -75,7 +81,8 @@ class JurnalController extends Controller
             $this->jurnal->posting($jurnal);
         }
 
-        return redirect()->route('jurnal.show', $jurnal)->with('pesan', 'Jurnal diperbarui.');
+        return $this->lampirkanBukti($request, $jurnal,
+            redirect()->route('jurnal.show', $jurnal)->with('pesan', 'Jurnal diperbarui.'));
     }
 
     public function show(Jurnal $jurnal)

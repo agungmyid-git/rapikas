@@ -203,4 +203,35 @@ class FotoNotaTest extends TestCase
             ->assertOk()
             ->assertViewHas('saranAkun', fn ($saran) => ($saran[$pelanggan->id] ?? null) == $akun);
     }
+
+    // ------------------------------------------------------------- jurnal
+
+    public function test_form_jurnal_menampilkan_isi_dari_foto_nota(): void
+    {
+        $this->sebagai('akuntan')->get(route('jurnal.form'))
+            ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_bukti_jurnal_ikut_terlampir_dan_tampil(): void
+    {
+        $this->sebagai('akuntan')->post(route('jurnal.simpan'), [
+            'tanggal' => '2026-12-18',
+            'jenis' => 'umum',
+            'referensi' => 'KW-0099',
+            'keterangan' => 'Sesuai nota TB Sumber Rejeki',
+            'baris' => [
+                ['akun_id' => Akun::where('kode', '6-1102')->value('id'), 'debit' => 150_000, 'kredit' => 0],
+                ['akun_id' => AkunKas::firstOrFail()->akun_id, 'debit' => 0, 'kredit' => 150_000],
+            ],
+            'bukti' => UploadedFile::fake()->image('kuitansi.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $jurnal = \App\Models\Jurnal::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Jurnal')->where('objek_id', $jurnal->id)->count());
+
+        $this->sebagai('akuntan')->get(route('jurnal.show', $jurnal))
+            ->assertOk()->assertSee('Bukti jurnal')->assertSee('kuitansi.jpg');
+    }
 }

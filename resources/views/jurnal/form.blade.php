@@ -20,9 +20,16 @@
 @endphp
 
 <form method="POST" action="{{ $jurnal ? route('jurnal.perbarui', $jurnal) : route('jurnal.simpan') }}"
-      x-data="jurnalManual(@js($barisAwal))" class="space-y-4">
+      enctype="multipart/form-data"
+      x-data="jurnalManual(@js($barisAwal))"
+      @nota-jumlah.window="jumlahDariNota($event.detail.total)"
+      class="space-y-4">
     @csrf
     @if ($jurnal) @method('PUT') @endif
+
+    <x-foto-nota :judul="$jurnal ? 'Lampirkan foto bukti' : 'Isi dari foto nota'"
+                 keterangan="Foto nota, kuitansi, atau bukti lain. Tanggal, nomor, dan jumlahnya dicoba dibaca otomatis — akun debit dan kreditnya tetap kamu pilih sendiri. Fotonya ikut tersimpan sebagai bukti jurnal."
+                 :opsi="['mode' => 'jurnal']" />
 
     <div class="kartu grid gap-4 p-5 sm:grid-cols-4">
         <div>
@@ -65,7 +72,7 @@
                 </thead>
                 <tbody>
                     <template x-for="(b, i) in baris" :key="i">
-                        <tr>
+                        <tr :class="b.dariNota ? 'bg-amber-50' : ''" @input="b.dariNota = false" @change="b.dariNota = false">
                             <td>
                                 <select :name="`baris[${i}][akun_id]`" x-model="b.akun_id" class="kolom">
                                     <option value="">— pilih akun —</option>
@@ -156,10 +163,20 @@
                 debit: Number(b.debit ?? 0),
                 kredit: Number(b.kredit ?? 0),
                 keterangan: b.keterangan ?? '',
+                dariNota: false,
             })),
 
             tambahBaris() {
                 this.baris.push({ akun_id: '', kontak_id: '', debit: 0, kredit: 0, keterangan: '' });
+            },
+
+            /** Total dari foto nota (lihat resources/js/ocr/nota.js): debit baris 1, kredit baris 2. */
+            jumlahDariNota(total) {
+                total = Number(total) || 0;
+                if (!total) return;
+                while (this.baris.length < 2) this.tambahBaris();
+                Object.assign(this.baris[0], { debit: total, kredit: 0, dariNota: true });
+                Object.assign(this.baris[1], { debit: 0, kredit: total, dariNota: true });
             },
 
             hapusBaris(i) {

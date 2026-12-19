@@ -92,6 +92,8 @@
             </div>
         @endif
 
+        <x-lampiran :objek="$jurnal" judul="Bukti jurnal" />
+
         <div class="tanpa-cetak flex flex-wrap gap-2">
             @if ($jurnal->draf())
                 <form method="POST" action="{{ route('jurnal.posting', $jurnal) }}">
