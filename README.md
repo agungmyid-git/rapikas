@@ -1,5 +1,9 @@
 # RapiKas
 
+[![Beri Dukungan di Saweria](https://img.shields.io/badge/%E2%99%A5%20Beri%20Dukungan-Saweria-ec4899?style=for-the-badge)](https://saweria.co/agungmyid)
+[![Dokumentasi](https://img.shields.io/badge/Dokumentasi-docs.rapikas.web.id-024C9D?style=for-the-badge)](https://docs.rapikas.web.id)
+[![Lisensi AGPL-3.0](https://img.shields.io/badge/Lisensi-AGPL--3.0-41b53f?style=for-the-badge)](LICENSE)
+
 Pembukuan sederhana untuk UMKM Indonesia. Satu portal, banyak usaha, dan
 pembukuan tiap usaha tersimpan di basis datanya sendiri sehingga tidak mungkin
 bercampur.
@@ -181,6 +185,6 @@ Anda membuka kode sumber ubahan itu (AGPL Pasal 13).
 RapiKas dibagikan cuma-cuma sebagai kontribusi sosial untuk UMKM Indonesia.
 Kalau bermanfaat bagi usaha Anda, dukung pengembangannya:
 
-**♥ <https://saweria.co/agungmyid>**
+[![Beri Dukungan di Saweria](https://img.shields.io/badge/%E2%99%A5%20Beri%20Dukungan-Saweria-ec4899?style=for-the-badge)](https://saweria.co/agungmyid)
 
 Hak cipta © 2026 [agung.my.id](https://agung.my.id).
