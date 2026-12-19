@@ -37,7 +37,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->pembatas();
 
-        if ($this->app->isProduction()) {
+        // HTTPS dipaksa hanya bila alamat resminya memang https. Pemasangan
+        // mandiri di laptop atau jaringan kantor berjalan di http biasa; memaksa
+        // https di sana membuat setiap pengalihan (mis. sesudah masuk) mengarah
+        // ke alamat yang tidak menjawab.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
         }
     }
