@@ -311,8 +311,6 @@
                 <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-6 w-auto max-w-none">
                 <img src="{{ asset('gambar/rapikas-slogan.png') }}" alt="Kas Rapi, Bisnis Hepi" class="h-2 w-auto max-w-none">
             </span>
-            <span class="hidden sm:inline">&middot;</span>
-            <span class="hidden sm:inline">Pembukuan SAK EMKM untuk UMKM Indonesia</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <a href="{{ $docs }}" target="_blank" rel="noopener" class="hover:text-rapi-700">Dokumentasi</a>
