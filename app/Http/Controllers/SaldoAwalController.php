@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\Akun;
 use App\Models\Barang;
 use App\Models\TahunBuku;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
  */
 class SaldoAwalController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(private SaldoAwalService $saldoAwal) {}
 
     public function form(BukuBesarService $bukuBesar)
@@ -45,6 +48,7 @@ class SaldoAwalController extends Controller
             'stok.*.nilai' => ['nullable', 'numeric', 'min:0'],
             'seimbangkan' => ['nullable', 'boolean'],
         ], [], ['akun' => 'saldo akun', 'stok' => 'stok awal']);
+        $this->sahkanBukti($request);
 
         $jurnal = $this->saldoAwal->simpan(
             $data['akun'] ?? [],
@@ -53,8 +57,9 @@ class SaldoAwalController extends Controller
             $request->boolean('seimbangkan', true),
         );
 
-        return redirect()->route('laporan.posisi')->with('pesan',
+        // Foto daftar barang menempel di jurnal saldo awal.
+        return $this->lampirkanBukti($request, $jurnal, redirect()->route('laporan.posisi')->with('pesan',
             "Saldo awal tersimpan lewat jurnal {$jurnal->nomor}. "
-            .'Periksa Laporan Posisi Keuangan untuk memastikan angkanya sudah sesuai kenyataan.');
+            .'Periksa Laporan Posisi Keuangan untuk memastikan angkanya sudah sesuai kenyataan.'));
     }
 }

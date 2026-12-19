@@ -34,9 +34,15 @@
         </div>
     @endif
 
-    <form method="POST" action="{{ route('saldo-awal.simpan') }}"
-          x-data="saldoAwal()" class="space-y-4">
+    <form method="POST" action="{{ route('saldo-awal.simpan') }}" enctype="multipart/form-data"
+          x-data="saldoAwal()" @nota-baris.window="isiDariNota($event.detail)" class="space-y-4">
         @csrf
+
+        @if ($boleh && $barang->isNotEmpty())
+            <x-foto-nota judul="Isi stok awal dari foto"
+                         keterangan="Foto daftar barang di rak atau lembar stok opname. Jumlah dan nilai modal tiap barang yang namanya cocok dicoba dibaca otomatis; fotonya ikut tersimpan di jurnal saldo awal."
+                         :opsi="['mode' => 'saldo', 'barang' => $barang->map(fn ($b) => ['id' => $b->id, 'nama' => $b->nama, 'kode' => $b->kode])->values()]" />
+        @endif
 
         <div class="kartu p-5">
             <label class="label" for="tanggal">Saldo awal per tanggal</label>
@@ -69,7 +75,7 @@
                         </thead>
                         <tbody>
                             @foreach ($barang as $b)
-                                <tr>
+                                <tr :class="dariNota[{{ $b->id }}] ? 'bg-amber-50' : ''" @input="dariNota[{{ $b->id }}] = false">
                                     <td class="whitespace-nowrap font-medium">{{ $b->kode }}</td>
                                     <td>{{ $b->nama }}</td>
                                     <td>
@@ -174,6 +180,19 @@
     function saldoAwal() {
         return {
             stok: @js($barang->mapWithKeys(fn ($b) => [$b->id => ['qty' => null, 'nilai' => null]])),
+            dariNota: {},
+
+            /** Dari foto (resources/js/ocr/nota.js). Hanya mengisi yang masih kosong. */
+            isiDariNota({ baris }) {
+                for (const b of baris || []) {
+                    const s = this.stok[b.barang_id];
+                    if (!s) continue;
+                    let terisi = false;
+                    if (b.qty !== null && !(Number(s.qty) > 0)) { s.qty = Number(b.qty); terisi = true; }
+                    if (b.nilai !== null && !(Number(s.nilai) > 0)) { s.nilai = Number(b.nilai); terisi = true; }
+                    if (terisi) this.dariNota[b.barang_id] = true;
+                }
+            },
 
             totalStok() {
                 return Object.values(this.stok).reduce((j, s) => j + (Number(s.nilai) || 0), 0);

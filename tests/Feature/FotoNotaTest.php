@@ -388,4 +388,53 @@ class FotoNotaTest extends TestCase
         $this->bukaLagi();
         $this->assertSame('50.0000', $barang->fresh()->stok);
     }
+
+    // ----------------------------------------------------------- saldo awal
+
+    public function test_saldo_awal_menampilkan_isi_stok_dari_foto(): void
+    {
+        $this->barangBerstokKosong();
+
+        $this->sebagai('pemilik')->get(route('saldo-awal.form'))
+            ->assertOk()->assertSee('Isi stok awal dari foto')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_saldo_awal_terlampir_di_jurnal_saldo_awal(): void
+    {
+        $barang = $this->barangBerstokKosong();
+
+        $this->sebagai('pemilik')->post(route('saldo-awal.simpan'), [
+            'akun' => [Akun::where('kode', '1-1101')->value('id') => 2_000_000],
+            'stok' => [$barang->id => ['qty' => 118, 'nilai' => 1_416_000]],
+            'seimbangkan' => 1,
+            'bukti' => UploadedFile::fake()->image('daftar-rak.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $jurnal = \App\Models\Jurnal::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Jurnal')->where('objek_id', $jurnal->id)->count());
+        $this->assertSame('118.0000', $barang->fresh()->stok);
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_saldo_awal_tidak_tersimpan(): void
+    {
+        $barang = $this->barangBerstokKosong();
+
+        $this->sebagai('pemilik')->post(route('saldo-awal.simpan'), [
+            'stok' => [$barang->id => ['qty' => 118, 'nilai' => 1_416_000]],
+            'bukti' => UploadedFile::fake()->create('skrip.exe', 10),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, \App\Models\Jurnal::count());
+    }
+
+    private function barangBerstokKosong(): \App\Models\Barang
+    {
+        return \App\Models\Barang::create([
+            'kode' => 'BRG-01', 'nama' => 'Jeruk Medan', 'jenis' => \App\Models\Barang::BARANG,
+            'satuan' => 'kg', 'harga_jual' => 18_000,
+        ]);
+    }
 }

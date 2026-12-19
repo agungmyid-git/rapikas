@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset | stok
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset | stok | saldo
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,22 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.mode === 'stok') {
+        if (this.mode === 'saldo') {
+            // Daftar barang di rak: jumlah dan nilai modal per barang yang dikenali.
+            const dariBaris = new Map(uraiBaris(this.teks, this.barang).filter((b) => b.barang_id)
+                .map((b) => [String(b.barang_id), b]));
+            const baris = [];
+            for (const g of this.barang) {
+                const r = dariBaris.get(String(g.id));
+                const qty = cariJumlahBarang(this.teks, g) ?? r?.qty ?? null;
+                const nilai = r ? Math.round(r.qty * r.harga * 100) / 100 : null;
+                if (qty !== null || nilai !== null) baris.push({ barang_id: g.id, qty, nilai });
+            }
+            if (baris.length) {
+                window.dispatchEvent(new CustomEvent('nota-baris', { detail: { baris } }));
+                this.terisi.push(`${baris.length} barang`);
+            }
+        } else if (this.mode === 'stok') {
             // Lembar stok opname: jumlah fisik barang ini saja.
             const jumlah = this.barang[0] ? cariJumlahBarang(this.teks, this.barang[0]) : null;
             if (jumlah !== null) atur('qty_fisik', jumlah, 'jumlah fisik');
