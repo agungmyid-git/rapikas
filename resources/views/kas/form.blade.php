@@ -19,7 +19,11 @@
         @if ($transaksi) @method('PUT') @endif
         <input type="hidden" name="jenis" value="{{ $jenis }}">
 
-        @if ($jenis !== 'transfer')
+        @if ($jenis === 'transfer')
+            <x-foto-nota :judul="$transaksi ? 'Lampirkan foto bukti' : 'Isi dari foto bukti'"
+                         keterangan="Foto bukti transfer, slip setoran, atau struk tarik tunai. Jumlah, tanggal, dan nomornya dicoba dibaca otomatis — asal dan tujuannya tetap kamu pilih. Fotonya ikut tersimpan sebagai bukti."
+                         :opsi="['jenis' => 'transfer']" />
+        @else
             <x-foto-nota :judul="$transaksi ? 'Lampirkan foto nota' : 'Isi dari foto nota'" :opsi="[
                 'jenis' => $jenis,
                 'kontak' => $kontak->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),

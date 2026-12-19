@@ -45,7 +45,29 @@ class FotoNotaTest extends TestCase
             ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false);
 
         $this->sebagai('kasir')->get(route('kas.form', 'transfer'))
-            ->assertOk()->assertDontSee('Isi dari foto nota');
+            ->assertOk()->assertSee('Isi dari foto bukti')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_bukti_transfer_ikut_terlampir(): void
+    {
+        $tujuan = AkunKas::create(['nama' => 'Dompet digital', 'jenis' => 'ewallet', 'akun_id' => Akun::where('kode', '1-1201')->value('id')]);
+
+        $this->sebagai('kasir')->post(route('kas.simpan'), [
+            'jenis' => 'transfer',
+            'tanggal' => '2026-12-18',
+            'akun_kas_id' => AkunKas::where('id', '!=', $tujuan->id)->firstOrFail()->id,
+            'akun_kas_tujuan_id' => $tujuan->id,
+            'jumlah' => 500_000,
+            'keterangan' => 'Pindah dana antar tempat uang',
+            'metode' => 'transfer',
+            'bukti' => UploadedFile::fake()->image('slip.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $trx = TransaksiKas::latest('id')->firstOrFail();
+        $this->assertSame('transfer', $trx->jenis);
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'TransaksiKas')->where('objek_id', $trx->id)->count());
     }
 
     public function test_foto_nota_ikut_terlampir_saat_menyimpan(): void

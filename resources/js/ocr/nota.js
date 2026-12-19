@@ -191,7 +191,12 @@ export default (opsi = {}) => ({
             this.sarankanAkun();
         }
 
-        if (kosong('keterangan')) {
+        if (this.mode === 'kas' && this.jenis === 'transfer') {
+            // Di bukti transfer, nama di kepala struk adalah nama bank — bukan pihak lawan.
+            if (kosong('keterangan')) {
+                atur('keterangan', hasil.nomor ? `Pindah dana, bukti ${hasil.nomor}` : 'Pindah dana antar tempat uang', 'keterangan');
+            }
+        } else if (kosong('keterangan')) {
             // Di nota penjualan, nama di kepala nota biasanya nama usaha sendiri; di
             // bukti transfer, nama bank. Keterangan hanya diisi bila kontaknya dikenali.
             const hanyaKontak = this.mode === 'penjualan' || this.mode === 'pembayaran';

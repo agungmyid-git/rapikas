@@ -108,7 +108,7 @@ export function cariTanggal(teks) {
 }
 
 export function cariNomor(barisan) {
-    const pola = /\b(?:no\.?\s*(?:nota|faktur|invoice|struk|transaksi|trx|bukti)?|nota|faktur|invoice|inv|struk|trx|ref(?:erensi)?|receipt)\s*[.:#]?\s*([A-Z0-9][A-Z0-9/\-.]{2,30})/i;
+    const pola = /\b(?:no\.?\s*(?:nota|faktur|invoice|struk|transaksi|trx|bukti|ref(?:erensi)?)?|nota|faktur|invoice|inv|struk|trx|ref(?:erensi)?|receipt)\s*[.:#]?\s*([A-Z0-9][A-Z0-9/\-.]{2,30})/i;
     for (const b of barisan) {
         const m = b.match(pola);
         if (m && /\d/.test(m[1])) return m[1].replace(/[.\-/]+$/, '');
