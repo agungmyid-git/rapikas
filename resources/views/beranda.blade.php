@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#024C9D">
-    <title>RapiKas — Pembukuan UMKM gratis, laporan SAK EMKM tersusun sendiri</title>
-    <meta name="description" content="RapiKas: pembukuan usaha kecil Indonesia yang gratis dan terbuka. Catat kas, jualan, belanja, dan stok — jurnal, laporan keuangan SAK EMKM, dan PPh Final 0,5% tersusun sendiri.">
-    <meta property="og:title" content="RapiKas — Kas Rapi, Bisnis Hepi">
+    <title>RapiKas â€” Pembukuan UMKM gratis, laporan SAK EMKM tersusun sendiri</title>
+    <meta name="description" content="RapiKas: pembukuan usaha kecil Indonesia yang gratis dan terbuka. Catat kas, jualan, belanja, dan stok â€” jurnal, laporan keuangan SAK EMKM, dan PPh Final 0,5% tersusun sendiri.">
+    <meta property="og:title" content="RapiKas â€” Kas Rapi, Bisnis Hepi">
     <meta property="og:description" content="Pembukuan UMKM gratis. Kamu mencatat seperti biasa; jurnal, laporan SAK EMKM, dan pajaknya tersusun sendiri.">
     <meta property="og:image" content="{{ asset('gambar/rapikas-penuh.png') }}">
     <meta property="og:url" content="{{ url('/') }}">
@@ -27,9 +27,12 @@
 <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
     <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
         <a href="{{ url('/') }}" class="flex shrink-0 items-center gap-2">
-            <x-logo varian="lambang" tinggi="h-9" />
+            <x-logo varian="lambang" tinggi="h-10" class="shrink-0" />
             {{-- Tulisan dipotong dari logo asli supaya hurufnya sama persis. --}}
-            <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-6 w-auto">
+            <span class="flex shrink-0 flex-col items-start gap-1">
+                <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-7 w-auto max-w-none">
+                <img src="{{ asset('gambar/rapikas-slogan.png') }}" alt="Kas Rapi, Bisnis Hepi" class="h-[9px] w-auto max-w-none">
+            </span>
         </a>
 
         <div class="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -137,7 +140,7 @@
             @foreach ([
                 ['Siapkan usaha', 'Isi nama, jenis, dan bentuk usaha. Bagan akun standar dan tahun buku pertama disiapkan otomatis. Usaha yang sudah berjalan tinggal memasukkan saldo awal.'],
                 ['Catat sehari-hari', 'Uang masuk, uang keluar, jualan tunai atau tempo, belanja ke pemasok. Foto notanya bisa ditempel sebagai bukti.'],
-                ['Baca laporannya', 'Laba rugi, posisi keuangan, arus kas, catatan atas laporan keuangan, umur piutang, dan pajak terhitung — siap dicetak untuk bank atau kantor pajak.'],
+                ['Baca laporannya', 'Laba rugi, posisi keuangan, arus kas, catatan atas laporan keuangan, umur piutang, dan pajak terhitung â€” siap dicetak untuk bank atau kantor pajak.'],
             ] as $i => [$judul, $isi])
                 <li class="kartu relative p-6">
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-rapi-600 text-sm font-bold text-white">{{ $i + 1 }}</span>
@@ -162,7 +165,7 @@
                 ['Kas dan bank', 'Semua rekening, dompet digital, dan kas laci dalam satu tempat. Transfer antarakun dan rekonsiliasi dengan rekening koran.', 'M3 7h18M3 12h18M3 17h10'],
                 ['Penjualan dan piutang', 'Faktur tunai maupun tempo, pembayaran sebagian, retur, dan daftar siapa yang belum bayar beserta umurnya.', 'M7 3h10l3 3v15H4V3h3zm2 6h6m-6 4h6m-6 4h3'],
                 ['Pembelian dan utang', 'Catat belanja ke pemasok, utang yang jatuh tempo, dan pembayarannya.', 'M3 4h2l2.5 11h11L21 7H6.5M9 20a1 1 0 100-2 1 1 0 000 2zm9 0a1 1 0 100-2 1 1 0 000 2z'],
-                ['Stok dan harga pokok', 'Kartu stok per barang, penyesuaian stok, dan harga pokok penjualan yang terhitung sendiri — laba per barang ikut terlihat.', 'M4 7l8-4 8 4-8 4-8-4zm0 0v10l8 4 8-4V7'],
+                ['Stok dan harga pokok', 'Kartu stok per barang, penyesuaian stok, dan harga pokok penjualan yang terhitung sendiri â€” laba per barang ikut terlihat.', 'M4 7l8-4 8 4-8 4-8-4zm0 0v10l8 4 8-4V7'],
                 ['Laporan SAK EMKM', 'Laporan posisi keuangan, laba rugi, arus kas, dan catatan atas laporan keuangan sesuai standar untuk UMKM.', 'M4 20V10m6 10V4m6 16v-7m4 7H2'],
                 ['PPh Final 0,5% dan PPN', 'Omzet bulanan dan PPh Final (PP 55/2022) terhitung otomatis, termasuk batas bebas Rp500 juta untuk orang pribadi.', 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M5 21V5a2 2 0 012-2h10a2 2 0 012 2v16l-3.5-2-3.5 2-3.5-2L5 21z'],
                 ['Aset tetap', 'Daftar kendaraan, mesin, dan peralatan; penyusutan bulanannya dijurnal sendiri.', 'M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6'],
@@ -202,7 +205,7 @@
         <div class="grid gap-4 sm:grid-cols-2">
             @foreach ([
                 ['Terenkripsi', 'Nomor rekening, NPWP, dan lampiran disimpan terenkripsi. Cadangan harian dikunci sebelum meninggalkan server.'],
-                ['Unduh semua data', 'Satu klik, seluruh pembukuan dan lampiran dalam satu ZIP berformat CSV — bisa dibuka di Excel.'],
+                ['Unduh semua data', 'Satu klik, seluruh pembukuan dan lampiran dalam satu ZIP berformat CSV â€” bisa dibuka di Excel.'],
                 ['Salinan ke Drive-mu', 'Kirim salinan otomatis ke Google Drive milikmu sendiri, harian, mingguan, atau bulanan.'],
                 ['Terpisah per usaha', 'Setiap usaha punya basis data sendiri. Data usaha lain tidak pernah tercampur.'],
             ] as [$judul, $isi])
@@ -264,7 +267,7 @@
 
         <div class="mt-10 space-y-3">
             @foreach ([
-                ['Saya tidak paham akuntansi. Bisa?', 'Bisa. Kamu mencatat dengan bahasa sehari-hari — "uang masuk dari jualan", "bayar listrik". Akun dan jurnalnya dipilih RapiKas. Kalau penasaran, jurnalnya tetap bisa dilihat.'],
+                ['Saya tidak paham akuntansi. Bisa?', 'Bisa. Kamu mencatat dengan bahasa sehari-hari â€” "uang masuk dari jualan", "bayar listrik". Akun dan jurnalnya dipilih RapiKas. Kalau penasaran, jurnalnya tetap bisa dilihat.'],
                 ['Apa itu SAK EMKM?', 'Standar Akuntansi Keuangan untuk Entitas Mikro, Kecil, dan Menengah dari Ikatan Akuntan Indonesia. Laporan yang mengikutinya lebih mudah diterima bank saat mengajukan pinjaman.'],
                 ['Bisa dipakai di HP?', 'Bisa, lewat browser di HP, tablet, atau laptop. Tidak perlu memasang aplikasi.'],
                 ['Kalau suatu saat saya berhenti memakai RapiKas?', 'Unduh semua datamu dalam format CSV, atau aktifkan salinan otomatis ke Google Drive-mu. Datamu tidak tersandera.'],
@@ -316,7 +319,7 @@
         </div>
     </div>
     {{--
-        PEMBERITAHUAN ATRIBUSI — WAJIB DIPERTAHANKAN (ATRIBUSI.md, AGPL-3.0 Pasal 7(b)).
+        PEMBERITAHUAN ATRIBUSI â€” WAJIB DIPERTAHANKAN (ATRIBUSI.md, AGPL-3.0 Pasal 7(b)).
     --}}
     <p class="pb-8 text-center text-xs text-slate-400">
         &copy; {{ date('Y') }} dikembangkan oleh

@@ -22,8 +22,9 @@
         <div class="flex items-center gap-3 border-b border-white/10 px-5 py-4" :class="samping ? '' : 'lg:justify-center lg:px-2'">
             <x-logo varian="lambang" terang tinggi="h-9" class="shrink-0" />
             <div class="min-w-0" :class="samping ? '' : 'lg:hidden'">
-                <div class="text-sm font-semibold tracking-wide text-white">RapiKas</div>
-                <div class="truncate text-xs text-slate-300">{{ $usahaAktif->nama }}</div>
+                {{-- Tulisan dipotong dari logo asli (versi terang) supaya hurufnya sama persis. --}}
+                <img src="{{ asset('gambar/rapikas-tulisan-terang.png') }}" alt="RapiKas" class="h-5 w-auto">
+                <div class="mt-1 truncate text-xs text-slate-300">{{ $usahaAktif->nama }}</div>
             </div>
         </div>
 
