@@ -1,0 +1,95 @@
+# RapiKas — pemasangan mandiri.
+#
+# Panduan lengkap: https://docs.rapikas.web.id/pasang/sendiri/
+#
+#   1. salin .env.mandiri.contoh menjadi .env lalu isi
+#   2. docker compose up -d
+#   3. docker compose exec app php artisan rapikas:pasang
+#
+# Data tersimpan di volume Docker "rapikas-db" dan "rapikas-storage". Cadangan
+# harian ditulis ke folder ./cadangan di samping berkas ini.
+
+services:
+  app:
+    image: ghcr.io/agungmyid-git/rapikas:${RAPIKAS_VERSI:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${RAPIKAS_PORTA_HTTP:-8080}:80"
+      - "${RAPIKAS_PORTA_HTTPS:-8443}:443"
+    env_file: .env
+    environment: &lingkungan
+      APP_NAME: RapiKas
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_TIMEZONE: Asia/Jakarta
+      APP_LOCALE: id
+      DB_CONNECTION: pusat
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_DATABASE: rapikas_pusat
+      DB_USERNAME: rapikas
+      SESSION_DRIVER: database
+      SESSION_CONNECTION: pusat
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      LOG_LEVEL: warning
+      RAPIKAS_LAYANAN_RESMI: "false"
+    volumes:
+      - rapikas-storage:/app/storage
+      - rapikas-caddy:/data
+      - ./cadangan:/app/backup-offsite
+
+  scheduler:
+    image: ghcr.io/agungmyid-git/rapikas:${RAPIKAS_VERSI:-latest}
+    restart: unless-stopped
+    depends_on:
+      - app
+    env_file: .env
+    environment:
+      <<: *lingkungan
+      RAPIKAS_CADANGAN_HARIAN: "true"
+    volumes:
+      - rapikas-storage:/app/storage
+      - ./cadangan:/app/backup-offsite
+    entrypoint: ["php", "artisan", "schedule:work"]
+    healthcheck:
+      disable: true
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: rapikas_pusat
+      MARIADB_USER: rapikas
+      MARIADB_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di .env}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?isi MARIADB_ROOT_PASSWORD di .env}
+    volumes:
+      - rapikas-db:/var/lib/mysql
+    configs:
+      - source: hak-usaha
+        target: /docker-entrypoint-initdb.d/10-hak-usaha.sql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+# Tiap usaha punya basis data sendiri (rapikas_u_...). Pengguna aplikasi
+# diberi hak atas awalan itu saja, bukan atas seluruh server.
+configs:
+  hak-usaha:
+    content: |
+      GRANT ALL PRIVILEGES ON `rapikas\_u\_%`.* TO 'rapikas'@'%';
+      FLUSH PRIVILEGES;
+
+volumes:
+  rapikas-db:
+  rapikas-storage:
+  rapikas-caddy:

@@ -1,0 +1,163 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/*
+ * Warna RapiKas, diambil langsung dari piksel logonya:
+ *
+ *   #024C9D  biru lambang        -> rapi-600
+ *   #013D83  biru wordmark       -> rapi-700
+ *   #38A63F  hijau               -> kas-500
+ *   #07355D  navy tagline        -> tinta
+ *
+ * Pembagian perannya mengikuti logonya sendiri: "Rapi" biru, "Kas" hijau.
+ * Biru dipakai untuk kerangka — menu, tombol utama, tautan. Hijau disimpan
+ * untuk hal yang berarti uang masuk dan urusan yang beres: penerimaan, faktur
+ * lunas, pemeriksaan yang cocok.
+ *
+ * Menahan hijau hanya untuk itu membuatnya berarti. Hijau yang dipakai di mana
+ * saja akan berhenti dibaca sebagai kabar baik.
+ */
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Segoe UI Emoji', 'Noto Color Emoji';
+
+    --color-rapi-50: #eef4fc;
+    --color-rapi-100: #d6e5f7;
+    --color-rapi-200: #afcbef;
+    --color-rapi-300: #7da9e3;
+    --color-rapi-400: #4681d3;
+    --color-rapi-500: #1e62bd;
+    --color-rapi-600: #024c9d;
+    --color-rapi-700: #013d83;
+    --color-rapi-800: #023269;
+    --color-rapi-900: #062b55;
+    --color-rapi-950: #041b36;
+
+    --color-kas-50: #f0f9f0;
+    --color-kas-100: #dcf2dd;
+    --color-kas-200: #bbe4be;
+    --color-kas-300: #8cd092;
+    --color-kas-400: #59b761;
+    --color-kas-500: #38a63f;
+    --color-kas-600: #2a8730;
+    --color-kas-700: #236a28;
+    --color-kas-800: #1f5523;
+    --color-kas-900: #1b471f;
+    --color-kas-950: #0a260e;
+
+    /* Navy tagline: untuk judul cetak dan teks yang perlu tegas tanpa hitam. */
+    --color-tinta: #07355d;
+}
+
+/*
+ * Angka rupiah dibaca dengan cara dibandingkan antar baris, bukan dibaca satu
+ * per satu. Karena itu seluruh kolom uang memakai angka selebar sama (tabular)
+ * supaya digit ribuan berbaris lurus ke bawah.
+ */
+@utility angka {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum';
+}
+
+/*
+ * Bentuk dasar tombol dan kolom uang ditulis sebagai @utility, bukan sebagai
+ * kelas di dalam @layer components. Di Tailwind 4 hanya utility yang boleh
+ * dirujuk kembali oleh @apply; kelas biasa akan ditolak dengan "Cannot apply
+ * unknown utility class". Ragam tombol di bawah membangun di atas keduanya.
+ */
+@utility tombol {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium
+           transition focus:outline-none focus-visible:ring-2 focus-visible:ring-rapi-500 focus-visible:ring-offset-1
+           disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility kolom-uang {
+    @apply angka text-right whitespace-nowrap;
+}
+
+@layer components {
+    .lencana {
+        @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+    }
+
+    .tombol-utama {
+        @apply tombol bg-rapi-600 text-white shadow-xs hover:bg-rapi-700;
+    }
+
+    /* Untuk tindakan yang berarti uang diterima atau perkara selesai. */
+    .tombol-hijau {
+        @apply tombol bg-kas-600 text-white shadow-xs hover:bg-kas-700;
+    }
+
+    .tombol-biasa {
+        @apply tombol border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
+    }
+
+    .tombol-bahaya {
+        @apply tombol border border-red-300 bg-white text-red-700 hover:bg-red-50;
+    }
+
+    .kolom {
+        @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-xs
+               focus:border-rapi-600 focus:ring-1 focus:ring-rapi-600 disabled:bg-slate-100;
+    }
+
+    .label {
+        @apply mb-1 block text-sm font-medium text-slate-700;
+    }
+
+    .kartu {
+        @apply rounded-xl border border-slate-200 bg-white shadow-xs;
+    }
+
+    .tabel {
+        @apply w-full text-sm;
+    }
+
+    .tabel thead th {
+        @apply border-b border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-semibold
+               uppercase tracking-wide text-slate-600;
+    }
+
+    .tabel tbody td {
+        @apply border-b border-slate-100 px-3 py-2 align-top;
+    }
+
+    .tabel tbody tr:hover {
+        @apply bg-slate-50/70;
+    }
+}
+
+/* Yang tidak perlu ikut tercetak: menu, tombol, penyaring. */
+@media print {
+    .tanpa-cetak {
+        display: none !important;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    .kartu {
+        border: 0;
+        box-shadow: none;
+    }
+
+    @page {
+        margin: 12mm;
+    }
+}
+
+/*
+ * Halaman Kebijakan Privasi dan Ketentuan Layanan — teks panjang yang harus
+ * enak dibaca, tanpa plugin typography.
+ */
+.dokumen-legal {
+    @apply space-y-3 text-sm leading-relaxed text-slate-700;
+}
+.dokumen-legal h1 { @apply text-xl font-semibold text-slate-900; }
+.dokumen-legal h2 { @apply pt-3 text-base font-semibold text-slate-900; }
+.dokumen-legal ul { @apply list-disc space-y-1.5 pl-5; }
+.dokumen-legal a { @apply font-medium text-rapi-700 hover:underline; }
+.dokumen-legal .kecil { @apply text-xs text-slate-500; }

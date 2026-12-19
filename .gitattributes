@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.blade.php diff=html
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+*.php diff=php
+
+CHANGELOG.md export-ignore
+.styleci.yml export-ignore
+
+# Tidak ikut ke repo publik (git archive / deploy/terbitkan-publik.sh):
+# urusan server layanan resmi dan catatan kerja internal.
+/deploy export-ignore
+/compose.prod.yaml export-ignore
+/CLAUDE.md export-ignore
+/jalankan.bat export-ignore
