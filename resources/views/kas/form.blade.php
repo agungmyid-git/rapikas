@@ -12,12 +12,59 @@
 
 @section('isi')
 
-    <form method="POST"
+    <form method="POST" enctype="multipart/form-data"
           action="{{ $transaksi ? route('kas.perbarui', $transaksi) : route('kas.simpan') }}"
-          class="mx-auto max-w-2xl space-y-4">
+          class="mx-auto max-w-2xl space-y-4"
+          @if ($jenis !== 'transfer')
+              x-data="bacaNota(@js([
+                  'jenis' => $jenis,
+                  'kontak' => $kontak->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+                  'saranAkun' => (object) $saranAkun,
+              ]))"
+          @endif
+    >
         @csrf
         @if ($transaksi) @method('PUT') @endif
         <input type="hidden" name="jenis" value="{{ $jenis }}">
+
+        @if ($jenis !== 'transfer')
+            {{-- Foto nota: dibaca di browser (tanpa AI, tanpa kirim ke pihak lain),
+                 lalu ikut tersimpan sebagai lampiran transaksi. --}}
+            <div class="kartu space-y-3 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-medium">{{ $transaksi ? 'Lampirkan foto nota' : 'Isi dari foto nota' }}</h2>
+                        <p class="text-xs text-slate-500">
+                            Foto struk, nota, atau kuitansi. Jumlah, tanggal, dan nomornya dicoba dibaca otomatis;
+                            fotonya ikut tersimpan sebagai bukti.
+                        </p>
+                    </div>
+                    <label class="tombol-biasa cursor-pointer">
+                        <x-ikon nama="label" class="h-4 w-4" />
+                        <span x-text="status === 'siap' ? 'Pilih / ambil foto' : 'Ganti foto'">Pilih / ambil foto</span>
+                        <input type="file" name="bukti" accept="image/*,application/pdf" class="sr-only"
+                               @change="pilih($event)">
+                    </label>
+                </div>
+
+                <div x-show="status === 'memuat'" x-cloak class="text-sm text-slate-600">
+                    Menyiapkan pembaca nota&hellip; <span class="text-xs text-slate-400">(pertama kali sekitar 5 MB, sesudahnya tersimpan di browser)</span>
+                </div>
+                <div x-show="status === 'membaca'" x-cloak class="space-y-1">
+                    <p class="text-sm text-slate-600">Membaca nota&hellip; <span x-text="progres + '%'"></span></p>
+                    <div class="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                        <div class="h-full bg-rapi-600 transition-all" :style="`width: ${progres}%`"></div>
+                    </div>
+                </div>
+                <p x-show="pesan" x-cloak x-text="pesan"
+                   class="rounded-lg px-3 py-2 text-sm"
+                   :class="status === 'selesai' ? 'bg-amber-50 text-amber-900' : 'bg-slate-50 text-slate-600'"></p>
+                <details x-show="teks" x-cloak class="text-xs text-slate-500">
+                    <summary class="cursor-pointer">Lihat teks yang terbaca</summary>
+                    <pre class="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 font-mono" x-text="teks"></pre>
+                </details>
+            </div>
+        @endif
 
         <div class="kartu space-y-4 p-5">
 

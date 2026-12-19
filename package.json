@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && node resources/js/ocr/salin-aset.mjs",
         "dev": "vite"
     },
     "devDependencies": {
@@ -17,6 +17,8 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "alpinejs": "^3.16.3"
+        "@tesseract.js-data/ind": "^1.0.0",
+        "alpinejs": "^3.16.3",
+        "tesseract.js": "^7.0.0"
     }
 }

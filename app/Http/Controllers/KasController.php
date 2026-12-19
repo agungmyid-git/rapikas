@@ -6,7 +6,9 @@ use App\Models\AkunKas;
 use App\Models\Kontak;
 use App\Models\TransaksiKas;
 use App\Services\BukuBesarService;
+use App\Services\Exceptions\GalatPembukuan;
 use App\Services\KasService;
+use App\Services\LampiranService;
 use Illuminate\Http\Request;
 
 /**
@@ -68,6 +70,7 @@ class KasController extends Controller
     public function simpan(Request $request)
     {
         $data = $this->sahkan($request);
+        $this->sahkanBukti($request);
 
         $trx = $this->kas->buat($data);
 
@@ -78,19 +81,23 @@ class KasController extends Controller
             $this->kas->posting($trx);
         }
 
-        return redirect()->route('kas.show', $trx)
-            ->with('pesan', "Transaksi {$trx->nomor} tersimpan.");
+        return $this->lampirkanBukti($request, $trx, redirect()->route('kas.show', $trx)
+            ->with('pesan', "Transaksi {$trx->nomor} tersimpan."));
     }
 
     public function perbarui(Request $request, TransaksiKas $transaksi)
     {
-        $this->kas->ubah($transaksi, $this->sahkan($request, $transaksi->jenis));
+        $data = $this->sahkan($request, $transaksi->jenis);
+        $this->sahkanBukti($request);
+
+        $this->kas->ubah($transaksi, $data);
 
         if (! $request->boolean('draf')) {
             $this->kas->posting($transaksi);
         }
 
-        return redirect()->route('kas.show', $transaksi)->with('pesan', 'Transaksi diperbarui.');
+        return $this->lampirkanBukti($request, $transaksi,
+            redirect()->route('kas.show', $transaksi)->with('pesan', 'Transaksi diperbarui.'));
     }
 
     public function show(TransaksiKas $transaksi)
@@ -132,7 +139,62 @@ class KasController extends Controller
             'daftarKas' => AkunKas::aktif()->orderByDesc('utama')->get(),
             'akunLawan' => $jenis === TransaksiKas::TRANSFER ? collect() : $this->kas->akunLawan($jenis),
             'kontak' => Kontak::aktif()->orderBy('nama')->get(),
+            'saranAkun' => $this->saranAkun($jenis),
         ];
+    }
+
+    /**
+     * "Ingat pemasok": untuk tiap kontak, akun lawan yang terakhir dipakai pada
+     * transaksi sejenis. Formulir memakainya untuk mengusulkan "untuk apa"
+     * begitu kontaknya dipilih — usulan saja, tidak pernah menimpa pilihan.
+     *
+     * @return array<int, int> kontak_id => akun_lawan_id
+     */
+    private function saranAkun(string $jenis): array
+    {
+        if ($jenis === TransaksiKas::TRANSFER) {
+            return [];
+        }
+
+        return TransaksiKas::query()
+            ->where('jenis', $jenis)
+            ->where('status', '!=', TransaksiKas::DIBATALKAN)
+            ->whereNotNull('kontak_id')->whereNotNull('akun_lawan_id')
+            ->reorder('id', 'desc')->limit(500)
+            ->get(['id', 'kontak_id', 'akun_lawan_id'])
+            ->sortBy('id')              // yang terbaru menimpa yang lama
+            ->pluck('akun_lawan_id', 'kontak_id')
+            ->all();
+    }
+
+    /** Foto nota/bukti yang ikut dikirim bersama formulir (boleh kosong). */
+    private function sahkanBukti(Request $request): void
+    {
+        $request->validate([
+            'bukti' => ['nullable', 'file', 'max:'.(LampiranService::UKURAN_MAKSIMUM / 1024),
+                'mimes:'.implode(',', array_merge(array_values(LampiranService::TIPE), ['jpeg'])),
+            ],
+        ], [], ['bukti' => 'foto nota']);
+    }
+
+    /**
+     * Melampirkan bukti sesudah transaksinya tersimpan. Gagal melampirkan tidak
+     * membatalkan transaksinya — pengguna diberi tahu dan bisa melampirkan
+     * ulang dari halaman transaksi.
+     */
+    private function lampirkanBukti(Request $request, TransaksiKas $trx, $arah)
+    {
+        if (! $request->hasFile('bukti')) {
+            return $arah;
+        }
+
+        try {
+            app(LampiranService::class)->unggah($trx, $request->file('bukti'));
+        } catch (GalatPembukuan $e) {
+            return $arah->with('galat', 'Transaksi tersimpan, tetapi foto nota tidak terlampir: '.$e->getMessage());
+        }
+
+        return $arah;
     }
 
     private function sahkan(Request $request, ?string $jenisTetap = null): array

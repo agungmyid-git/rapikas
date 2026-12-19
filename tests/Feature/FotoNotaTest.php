@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Akun;
+use App\Models\AkunKas;
+use App\Models\Kontak;
+use App\Models\Lampiran;
+use App\Models\TransaksiKas;
+use App\Services\KasService;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+/**
+ * Formulir kas dengan foto nota: bukti ikut terlampir, dan "ingat pemasok"
+ * mengusulkan akun yang terakhir dipakai. Pembacaan OCR-nya sendiri terjadi di
+ * browser dan tidak diuji di sini.
+ */
+class FotoNotaTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        File::deleteDirectory(storage_path('app/lampiran/'.$this->usaha->basis_data));
+
+        parent::tearDown();
+    }
+
+    private function isian(array $tambahan = []): array
+    {
+        return array_merge([
+            'jenis' => 'keluar',
+            'tanggal' => '2026-12-18',
+            'akun_kas_id' => AkunKas::firstOrFail()->id,
+            'akun_lawan_id' => Akun::where('kode', '6-1102')->value('id'),
+            'jumlah' => 1_850_000,
+            'keterangan' => 'Belanja di TB Sumber Rejeki',
+            'metode' => 'tunai',
+        ], $tambahan);
+    }
+
+    public function test_form_kas_keluar_menampilkan_isi_dari_foto_nota(): void
+    {
+        $this->sebagai('kasir')->get(route('kas.form', 'keluar'))
+            ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false);
+
+        $this->sebagai('kasir')->get(route('kas.form', 'transfer'))
+            ->assertOk()->assertDontSee('Isi dari foto nota');
+    }
+
+    public function test_foto_nota_ikut_terlampir_saat_menyimpan(): void
+    {
+        $this->sebagai('kasir')->post(route('kas.simpan'), $this->isian([
+            'bukti' => UploadedFile::fake()->image('nota.jpg', 800, 1200),
+        ]))->assertRedirect()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $trx = TransaksiKas::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'TransaksiKas')->where('objek_id', $trx->id)->count());
+        $this->assertTrue($trx->sudahDiposting());
+    }
+
+    public function test_tanpa_foto_tetap_bisa_menyimpan(): void
+    {
+        $this->sebagai('kasir')->post(route('kas.simpan'), $this->isian())->assertRedirect();
+
+        $this->bukaLagi();
+        $this->assertSame(1, TransaksiKas::count());
+        $this->assertSame(0, Lampiran::count());
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_transaksi_tidak_tersimpan(): void
+    {
+        $this->sebagai('kasir')->post(route('kas.simpan'), $this->isian([
+            'bukti' => UploadedFile::fake()->create('virus.exe', 10, 'application/octet-stream'),
+        ]))->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, TransaksiKas::count());
+    }
+
+    public function test_akun_terakhir_per_kontak_diusulkan(): void
+    {
+        $pemasok = Kontak::create(['nama' => 'TB Sumber Rejeki', 'jenis' => 'pemasok']);
+        $kas = app(KasService::class);
+        $lama = Akun::where('kode', '6-1102')->value('id');
+        $baru = Akun::where('kode', '6-1101')->value('id') ?? $lama;
+
+        foreach ([$lama, $baru] as $akun) {
+            $kas->buat($this->isian(['akun_lawan_id' => $akun, 'kontak_id' => $pemasok->id]));
+        }
+
+        $this->sebagai('kasir')->get(route('kas.form', 'keluar'))
+            ->assertOk()
+            ->assertSee('TB Sumber Rejeki')
+            ->assertViewHas('saranAkun', fn ($saran) => ($saran[$pemasok->id] ?? null) == $baru);
+    }
+}

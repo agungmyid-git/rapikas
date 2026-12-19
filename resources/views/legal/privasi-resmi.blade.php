@@ -49,6 +49,9 @@
             Google, sehingga pihak yang membobol salah satunya tidak dapat membaca cadangan. Cadangan
             disimpan 90 hari lalu dihapus otomatis.</li>
         <li>Setiap usaha memiliki basis data dan folder lampiran sendiri yang terpisah dari usaha lain.</li>
+        <li>Fitur <em>isi dari foto nota</em> membaca foto di perangkat (browser) Anda sendiri, tanpa AI dan
+            tanpa mengirim foto ke layanan pihak ketiga. Foto baru dikirim ke RapiKas sebagai lampiran saat
+            transaksi disimpan.</li>
         <li><strong>Salinan ke Google Drive Anda</strong> (pilihan, hanya bila pemilik usaha menyalakannya):
             RapiKas mengirim salinan data secara terjadwal ke Google Drive milik pemilik. RapiKas hanya
             mendapat izin atas berkas yang dibuatnya sendiri, tidak dapat melihat berkas lain di Drive Anda,
