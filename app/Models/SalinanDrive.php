@@ -9,6 +9,7 @@ namespace App\Models;
 class SalinanDrive extends ModelUsaha
 {
     public const FREKUENSI = [
+        'harian' => 'Setiap hari',
         'mingguan' => 'Setiap minggu',
         'bulanan' => 'Setiap bulan',
     ];
@@ -38,7 +39,11 @@ class SalinanDrive extends ModelUsaha
             return true;
         }
 
-        $jeda = $this->frekuensi === 'bulanan' ? now()->subMonthNoOverflow() : now()->subWeek();
+        $jeda = match ($this->frekuensi) {
+            'harian' => now()->subDay(),
+            'bulanan' => now()->subMonthNoOverflow(),
+            default => now()->subWeek(),
+        };
 
         // Kelonggaran satu jam supaya jadwal harian yang bergeser beberapa
         // menit tidak membuat salinan terlewat satu siklus penuh.

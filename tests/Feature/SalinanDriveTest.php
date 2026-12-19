@@ -197,4 +197,13 @@ class SalinanDriveTest extends TestCase
             return Http::response(['error' => ['message' => "tak terduga: {$r->method()} $url"]], 500);
         });
     }
+
+    public function test_frekuensi_harian_jatuh_tempo_setiap_hari(): void
+    {
+        $s = new SalinanDrive(['frekuensi' => 'harian', 'terakhir_berhasil_at' => now()->subHours(23)->subMinutes(10)]);
+        $this->assertTrue($s->jatuhTempo(), 'jadwal yang bergeser beberapa menit tetap terkirim');
+
+        $s->terakhir_berhasil_at = now()->subHours(12);
+        $this->assertFalse($s->jatuhTempo());
+    }
 }
