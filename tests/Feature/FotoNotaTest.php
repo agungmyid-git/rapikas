@@ -459,4 +459,60 @@ class FotoNotaTest extends TestCase
             'satuan' => 'kg', 'harga_jual' => 18_000,
         ]);
     }
+
+    // ---------------------------------------------------------------- barang
+
+    private function isianBarang(array $tambahan = []): array
+    {
+        return array_merge([
+            'kode' => 'MIE-01', 'nama' => 'Indomie Goreng', 'jenis' => 'barang',
+            'satuan' => 'pcs', 'harga_jual' => 3_500, 'stok_minimum' => 0, 'aktif' => 1,
+        ], $tambahan);
+    }
+
+    public function test_form_barang_menampilkan_isi_dari_foto_label(): void
+    {
+        $this->sebagai('admin')->get(route('barang.create'))
+            ->assertOk()->assertSee('Isi dari foto label')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_barang_ikut_terlampir_dan_tampil(): void
+    {
+        $this->sebagai('admin')->post(route('barang.store'), $this->isianBarang([
+            'bukti' => UploadedFile::fake()->image('label.jpg', 800, 1200),
+        ]))->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $barang = \App\Models\Barang::where('kode', 'MIE-01')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Barang')->where('objek_id', $barang->id)->count());
+
+        $this->sebagai('admin')->get(route('barang.show', $barang))
+            ->assertOk()->assertSee('Foto dan dokumen barang')->assertSee('label.jpg');
+    }
+
+    public function test_menghapus_barang_ikut_menghapus_fotonya(): void
+    {
+        $this->sebagai('admin')->post(route('barang.store'), $this->isianBarang([
+            'bukti' => UploadedFile::fake()->image('label.jpg', 800, 1200),
+        ]))->assertRedirect();
+
+        $this->bukaLagi();
+        $barang = \App\Models\Barang::where('kode', 'MIE-01')->firstOrFail();
+
+        $this->sebagai('admin')->delete(route('barang.destroy', $barang))->assertRedirect();
+
+        $this->bukaLagi();
+        $this->assertSame(0, Lampiran::where('objek_jenis', 'Barang')->count());
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_barang_tidak_dibuat(): void
+    {
+        $this->sebagai('admin')->post(route('barang.store'), $this->isianBarang([
+            'bukti' => UploadedFile::fake()->create('skrip.exe', 10),
+        ]))->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, \App\Models\Barang::where('kode', 'MIE-01')->count());
+    }
 }

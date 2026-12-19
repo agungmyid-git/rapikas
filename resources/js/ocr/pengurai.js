@@ -160,7 +160,7 @@ export function urai(teks) {
 
 // ------------------------------------------------------------ baris barang
 
-const SATUAN = /^(x|pcs|pc|sak|kg|gr|g|ons|buah|bh|unit|ltr|liter|l|rit|dus|pak|pack|lusin|m|btg|batang|lbr|lembar|roll|set|kotak|box|botol|btl|ikat|karung|krg|zak|biji|bks|bungkus)$/i;
+const SATUAN = /^(x|pcs|pc|sak|kg|gr|g|ons|buah|bh|unit|ltr|liter|l|rit|dus|pak|pack|lusin|m|btg|batang|lbr|lembar|roll|set|kotak|box|botol|btl|ikat|karung|krg|zak|biji|bks|bungkus|sachet|saset|renceng|rcg|tablet|strip|kaleng|klg|cup|gelas|porsi|lembar|pasang|psg|rim|meter|ekor|sisir|tandan)$/i;
 const BUKAN_BARIS = /^(no|nota|faktur|invoice|kasir|cashier|npwp|jl|jln|jalan|tgl|tanggal|telp|hp)\b/i;
 
 /** "650.000" atau "10" → angka; kuantitas kecil tanpa pemisah juga diterima. */
@@ -269,4 +269,35 @@ export function cariJumlahBarang(teks, barang) {
         }
     }
     return null;
+}
+
+// ------------------------------------------------------------ label barang
+
+/**
+ * Label harga atau kemasan: nama barang, harga jual, barcode, dan satuan.
+ * "INDOMIE GORENG / Rp 3.500 / pcs / 089686010947".
+ *
+ * @return {{nama: (string|null), harga: (number|null), barcode: (string|null), satuan: (string|null)}}
+ */
+export function uraiLabel(teks) {
+    const barisan = teks.split(/\r?\n/).map((b) => b.trim()).filter(Boolean);
+
+    // EAN-8 / UPC / EAN-13: deret 8 atau 12-14 digit utuh.
+    const kodeBatang = teks.match(/(?<![\d.,])(\d{12,14}|\d{8})(?![\d.,])/);
+    const barcode = kodeBatang ? kodeBatang[1] : null;
+    const tanpaKode = barisan.map((b) => (barcode ? b.replace(barcode, ' ') : b));
+
+    // Harga: utamakan baris yang menyebut Rp atau "harga".
+    const berharga = tanpaKode.filter((b) => /rp|harga/i.test(b)).flatMap(angkaDiBaris);
+    const harga = berharga.length ? Math.max(...berharga) : cariTotal(tanpaKode);
+
+    const satuanCocok = teks.match(/(?:\/|per\s+)\s*([a-z]{1,8})\b/i);
+    const satuan = satuanCocok && SATUAN.test(satuanCocok[1]) ? satuanCocok[1].toLowerCase() : null;
+
+    // Nama toko di kepala label bukan nama barang.
+    const calon = barisan.filter((b) => !/rp|harga|^\d/i.test(b));
+    const bukanToko = calon.filter((b) => !/^(toko|tk|tb|warung|wr|ud|cv|pt|apotek|minimarket|swalayan)\b|mart\b/i.test(b));
+    const nama = cariToko(bukanToko.length ? bukanToko : calon);
+
+    return { nama, harga, barcode, satuan };
 }

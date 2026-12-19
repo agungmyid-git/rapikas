@@ -53,11 +53,14 @@ class BarangController extends Controller
 
     public function store(Request $request)
     {
-        $barang = Barang::create($this->sahkan($request));
+        $data = $this->sahkan($request);
+        $this->sahkanBukti($request);
+        $barang = Barang::create($data);
 
         $this->pencatat->catat('dibuat', "Menambah barang {$barang->kode} — {$barang->nama}", $barang);
 
-        return redirect()->route('barang.show', $barang)->with('pesan', "{$barang->nama} ditambahkan.");
+        return $this->lampirkanBukti($request, $barang,
+            redirect()->route('barang.show', $barang)->with('pesan', "{$barang->nama} ditambahkan."));
     }
 
     public function show(Barang $barang)
@@ -76,11 +79,14 @@ class BarangController extends Controller
     public function update(Request $request, Barang $barang)
     {
         $sebelum = $barang->only(['nama', 'harga_jual']);
-        $barang->update($this->sahkan($request, $barang));
+        $data = $this->sahkan($request, $barang);
+        $this->sahkanBukti($request);
+        $barang->update($data);
 
         $this->pencatat->catat('diubah', "Mengubah barang {$barang->kode}", $barang, $sebelum, $barang->only(['nama', 'harga_jual']));
 
-        return redirect()->route('barang.show', $barang)->with('pesan', "{$barang->nama} diperbarui.");
+        return $this->lampirkanBukti($request, $barang,
+            redirect()->route('barang.show', $barang)->with('pesan', "{$barang->nama} diperbarui."));
     }
 
     public function destroy(Barang $barang)
@@ -97,6 +103,7 @@ class BarangController extends Controller
         }
 
         $nama = $barang->nama;
+        app(\App\Services\LampiranService::class)->hapusUntuk($barang);
         $barang->delete();
 
         $this->pencatat->catat('dihapus', "Menghapus barang {$nama}");

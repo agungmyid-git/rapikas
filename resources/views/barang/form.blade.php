@@ -4,10 +4,15 @@
 @section('isi')
 
     <form method="POST" action="{{ $barang ? route('barang.update', $barang) : route('barang.store') }}"
+          enctype="multipart/form-data"
           x-data="{ jenis: @js(old('jenis', $barang?->jenis ?? 'barang')) }"
           class="mx-auto max-w-3xl space-y-4">
         @csrf
         @if ($barang) @method('PUT') @endif
+
+        <x-foto-nota :judul="$barang ? 'Tambah foto barang' : 'Isi dari foto label'"
+                     keterangan="Foto label harga, kemasan, atau daftar harga. Nama, harga jual, barcode, dan satuannya dicoba dibaca otomatis — yang sudah terisi tidak ditimpa. Fotonya ikut tersimpan di halaman barang."
+                     :opsi="['mode' => 'barang']" />
 
         <div class="kartu space-y-4 p-5">
             <div class="grid gap-4 sm:grid-cols-3">

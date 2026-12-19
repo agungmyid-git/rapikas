@@ -130,6 +130,8 @@
                 </dl>
             </div>
 
+            <x-lampiran :objek="$barang" judul="Foto dan dokumen barang" />
+
             {{-- ----------------------------------------- Penyesuaian stok --}}
             @if ($barang->dicatatStoknya() && boleh('admin', 'akuntan'))
                 <form method="POST" action="{{ route('barang.sesuaikan', $barang) }}" enctype="multipart/form-data"

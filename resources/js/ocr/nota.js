@@ -3,7 +3,7 @@
 // Seluruh pembacaan terjadi di browser (Tesseract, WebAssembly). Foto tidak
 // dikirim ke mana pun selain sebagai lampiran transaksi saat disimpan.
 // Mesin OCR (~5 MB) baru diunduh ketika pengguna benar-benar memilih foto.
-import { urai, uraiBaris, cocokkanKontak, cariJumlahBarang } from './pengurai.js';
+import { urai, uraiBaris, uraiLabel, cocokkanKontak, cariJumlahBarang } from './pengurai.js';
 
 const SISI_MAKS = 2000;          // piksel; cukup untuk OCR, berkas tetap di bawah batas lampiran
 const MUTU_JPEG = 0.85;
@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset | stok | saldo
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset | stok | saldo | barang
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,15 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.mode === 'saldo') {
+        if (this.mode === 'barang') {
+            // Label harga / kemasan. Hanya kolom yang masih kosong (atau harga nol).
+            const label = uraiLabel(this.teks);
+            const nol = (id) => !(Number(this.cakupan().querySelector(`#${id}`)?.value) > 0);
+            if (label.nama && kosong('nama')) atur('nama', label.nama, 'nama');
+            if (label.harga && nol('harga_jual')) atur('harga_jual', label.harga, 'harga jual');
+            if (label.barcode && kosong('barcode')) atur('barcode', label.barcode, 'barcode');
+            if (label.satuan) atur('satuan', label.satuan, 'satuan');
+        } else if (this.mode === 'saldo') {
             // Daftar barang di rak: jumlah dan nilai modal per barang yang dikenali.
             const dariBaris = new Map(uraiBaris(this.teks, this.barang).filter((b) => b.barang_id)
                 .map((b) => [String(b.barang_id), b]));
