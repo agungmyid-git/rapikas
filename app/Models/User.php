@@ -38,13 +38,14 @@ class User extends Authenticatable
         return $this;
     }
 
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'google_sub'];
 
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'terakhir_masuk_at' => 'datetime',
+            'google_ditautkan_at' => 'datetime',
             'password' => 'hashed',
             'super_admin' => 'boolean',
             'aktif' => 'boolean',

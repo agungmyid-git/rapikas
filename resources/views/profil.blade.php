@@ -114,6 +114,41 @@
         </div>
     </form>
 
+    @if (\App\Services\GoogleMasuk::aktif())
+        {{-- Di luar formulir profil: formulir tidak boleh bersarang. --}}
+        <div class="kartu mx-auto mt-4 max-w-xl space-y-3 p-5">
+            <h2 class="flex items-center gap-2 font-medium"><svg viewBox="0 0 48 48" class="h-4 w-4" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Masuk dengan Google</h2>
+
+            @if ($pengguna->google_sub)
+                <p class="text-sm text-slate-600">
+                    Tertaut ke <strong>{{ $pengguna->google_email ?? 'akun Google' }}</strong>
+                    sejak {{ $pengguna->google_ditautkan_at?->translatedFormat('d F Y') }}.
+                    Anda bisa masuk dengan akun Google ini atau tetap dengan surel dan kata sandi.
+                </p>
+                <form method="POST" action="{{ route('profil.google.putuskan') }}"
+                      onsubmit="return confirm('Putuskan akun Google? Masuk berikutnya memakai surel dan kata sandi.')">
+                    @csrf @method('DELETE')
+                    <button class="tombol-biasa">Putuskan</button>
+                </form>
+                <p class="text-xs text-slate-500">Mau ganti ke akun Google lain? Putuskan dulu, lalu tautkan yang baru.</p>
+            @else
+                <p class="text-sm text-slate-600">
+                    Tautkan akun Google supaya bisa masuk cukup dengan satu klik. Masuk dengan surel dan kata sandi
+                    tetap berlaku. RapiKas hanya membaca alamat surel akun Google Anda, bukan isi Gmail atau Drive.
+                </p>
+                <form method="POST" action="{{ route('profil.google.tautkan') }}" class="flex flex-wrap items-end gap-2">
+                    @csrf
+                    <div class="min-w-0 flex-1">
+                        <label class="label" for="sandi_google">Kata sandi sekarang</label>
+                        <input id="sandi_google" type="password" name="sandi_google" class="kolom" required
+                               autocomplete="current-password">
+                    </div>
+                    <button class="tombol-utama">Tautkan akun Google</button>
+                </form>
+            @endif
+        </div>
+    @endif
+
     @foreach ($pengguna->usahaTersedia()->get() as $u)
         @if (session('usaha_id') != $u->id)
             <form id="buka-usaha-{{ $u->id }}" method="POST" action="{{ route('usaha.buka', $u) }}" class="hidden">

@@ -29,6 +29,9 @@
     <ul>
         <li>Akun: nama, alamat surel, nomor telepon (bila diisi), foto profil (bila diunggah), dan kata
             sandi yang disimpan dalam bentuk hash — kami tidak dapat melihat kata sandi Anda.</li>
+        <li>Bila Anda menautkan akun Google untuk masuk: pengenal akun Google dan alamat surelnya saja.
+            RapiKas tidak menyimpan token Google dan tidak dapat membaca Gmail, Drive, atau data Google
+            lain lewat fitur ini. Tautan bisa diputus kapan saja dari halaman Profil.</li>
         <li>Pembukuan: profil usaha, akun, transaksi, faktur, pembayaran, stok, aset, pajak, kontak
             pelanggan/pemasok, nomor rekening, dan lampiran (foto nota, faktur, rekening koran).</li>
         <li>Jejak teknis: catatan aktivitas (siapa mengubah apa dan kapan, beserta alamat IP) dan cookie

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AkunController;
 use App\Http\Controllers\AkunKasController;
 use App\Http\Controllers\AsetController;
+use App\Http\Controllers\Auth\GoogleMasukController;
 use App\Http\Controllers\Auth\MasukController;
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\CalkController;
@@ -44,6 +45,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/masuk', [MasukController::class, 'tampil'])->name('login');
     Route::post('/masuk', [MasukController::class, 'proses'])->middleware('throttle:masuk');
+    Route::post('/masuk/google', [GoogleMasukController::class, 'arahkan'])->name('masuk.google')->middleware('throttle:20,1');
 
     Route::get('/daftar', [UsahaController::class, 'formDaftar'])->name('daftar');
     Route::post('/daftar', [UsahaController::class, 'daftar'])->middleware('throttle:daftar');
@@ -54,6 +56,11 @@ Route::view('/privasi', 'legal.privasi')->name('privasi');
 Route::view('/ketentuan', 'legal.ketentuan')->name('ketentuan');
 
 Route::post('/keluar', [MasukController::class, 'keluar'])->name('keluar')->middleware('auth');
+
+// Kembali dari Google — melayani masuk (tamu) maupun menautkan (sudah masuk),
+// sehingga sengaja di luar grup guest/auth. Tujuannya dibaca dari sesi.
+Route::get('/masuk/google/kembali', [GoogleMasukController::class, 'kembali'])
+    ->name('masuk.google.kembali')->middleware('throttle:20,1');
 
 // ------------------------------------------------- Sesudah masuk, sebelum usaha
 Route::middleware('auth')->group(function () {
@@ -79,6 +86,8 @@ Route::middleware(['auth', 'usaha', 'boleh-tulis'])->group(function () {
     // letak bermenu, dan menu itu hanya berarti bila ada usaha yang terbuka.
     Route::get('/profil', [ProfilController::class, 'edit'])->name('profil.edit');
     Route::put('/profil', [ProfilController::class, 'perbarui'])->name('profil.perbarui');
+    Route::post('/profil/google', [GoogleMasukController::class, 'tautkan'])->name('profil.google.tautkan')->middleware('throttle:10,1');
+    Route::delete('/profil/google', [GoogleMasukController::class, 'putuskan'])->name('profil.google.putuskan');
 
     // ------------------------------------------------------------- Laporan
     Route::prefix('laporan')->name('laporan.')->controller(LaporanController::class)->group(function () {
