@@ -230,3 +230,43 @@ export function cocokkanBarang(deskripsi, daftarBarang) {
     }
     return terbaik;
 }
+
+/** "12" → 12, "2,5" → 2.5, "1.250" → 1250. Jumlah barang, bukan uang. */
+function angkaJumlah(t) {
+    if (/^\d{1,3}(\.\d{3})+$/.test(t)) return parseInt(t.replace(/\./g, ''), 10);
+    if (/^\d+([.,]\d+)?$/.test(t)) return parseFloat(t.replace(',', '.'));
+    return null;
+}
+
+/**
+ * Jumlah hasil hitung untuk satu barang dari lembar stok opname:
+ * "JERUK MEDAN 42 KG" → 42. Diambil angka pertama sesudah nama (atau kodenya).
+ *
+ * @param {{nama: string, kode?: string}} barang
+ * @return {number|null}
+ */
+export function cariJumlahBarang(teks, barang) {
+    const calon = [barang.nama, barang.kode].filter(Boolean)
+        .map((n) => normalNama(n).split(' ').filter(Boolean))
+        .filter((k) => k.join(' ').length >= 3);
+
+    for (const b of teks.split(/\r?\n/)) {
+        const token = b.trim().split(/\s+/);
+        const normal = token.map((t) => normalNama(t));
+        for (const kata of calon) {
+            const frasa = kata.join(' ');
+            for (let i = 0; i < normal.length; i++) {
+                // Per kata ("jeruk" "medan"), atau satu token utuh ("BRG-01" → "brg 01").
+                let lewat = 0;
+                if (normal[i] === frasa) lewat = 1;
+                else if (kata.every((k, j) => normal[i + j] === k)) lewat = kata.length;
+                if (!lewat) continue;
+                for (const t of token.slice(i + lewat)) {
+                    const n = angkaJumlah(t.replace(/[^\d.,]/g, ''));
+                    if (n !== null) return n;
+                }
+            }
+        }
+    }
+    return null;
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\Akun;
 use App\Models\Barang;
 use App\Models\KategoriBarang;
@@ -15,6 +16,8 @@ use Illuminate\Validation\Rule;
 /** Barang dagangan, jasa, dan kartu stoknya. */
 class BarangController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(
         private PersediaanService $persediaan,
         private JurnalService $jurnal,
@@ -116,18 +119,20 @@ class BarangController extends Controller
             'qty_fisik' => ['required', 'numeric', 'min:0'],
             'keterangan' => ['nullable', 'string', 'max:200'],
         ], [], ['qty_fisik' => 'jumlah hasil hitung fisik']);
+        $this->sahkanBukti($request);
 
         $keterangan = $data['keterangan'] ?: 'Penyesuaian hasil hitung fisik';
         $selisih = $this->persediaan->sesuaikan($barang, $data['tanggal'], (float) $data['qty_fisik'], $keterangan);
 
         if ($selisih == 0.0) {
-            return back()->with('pesan', 'Stok tercatat sudah sama dengan hasil hitung fisik.');
+            return back()->with('pesan', 'Stok tercatat sudah sama dengan hasil hitung fisik.'
+                .($request->hasFile('bukti') ? ' Tidak ada jurnal yang dibuat, jadi fotonya tidak disimpan.' : ''));
         }
 
         $akunPersediaan = $barang->akunPersediaan()->id;
         $akunSelisih = Pengaturan::akun('akun_selisih_stok')->id;
 
-        $this->jurnal->buatDanPosting([
+        $jurnal = $this->jurnal->buatDanPosting([
             'tanggal' => $data['tanggal'],
             'jenis' => 'penyesuaian',
             'referensi' => $barang->kode,
@@ -144,9 +149,11 @@ class BarangController extends Controller
                 ['akun_id' => $akunPersediaan, 'kredit' => abs($selisih), 'keterangan' => 'Stok fisik lebih sedikit'],
             ]);
 
-        return back()->with('pesan',
+        // Foto lembar opname menempel di jurnal penyesuaiannya.
+        return $this->lampirkanBukti($request, $jurnal, back()->with('pesan',
             'Stok disesuaikan. Selisih Rp '.rupiah(abs($selisih))
-            .($selisih > 0 ? ' (lebih)' : ' (kurang)').' sudah dijurnalkan.');
+            .($selisih > 0 ? ' (lebih)' : ' (kurang)').' sudah dijurnalkan.'
+            .($request->hasFile('bukti') ? " Fotonya terlampir di jurnal {$jurnal->nomor}." : '')));
     }
 
     // ---------------------------------------------------------------- privat

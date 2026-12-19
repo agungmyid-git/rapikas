@@ -330,4 +330,62 @@ class FotoNotaTest extends TestCase
         $this->bukaLagi();
         $this->assertSame(0, \App\Models\AsetTetap::count());
     }
+
+    // ------------------------------------------------------ penyesuaian stok
+
+    private function barangBerstok(): \App\Models\Barang
+    {
+        $barang = \App\Models\Barang::create([
+            'kode' => 'BRG-01', 'nama' => 'Jeruk Medan', 'jenis' => \App\Models\Barang::BARANG,
+            'satuan' => 'kg', 'harga_jual' => 18_000,
+        ]);
+        $pemasok = Kontak::create(['nama' => 'CV Sumber Tani', 'jenis' => 'pemasok']);
+        $beli = app(\App\Services\PembelianService::class);
+        $beli->posting($beli->buat([
+            'tanggal' => now()->toDateString(), 'cara_bayar' => 'kredit',
+            'kontak_id' => $pemasok->id, 'tempo_hari' => 14,
+        ], [['barang_id' => $barang->id, 'qty' => 50, 'harga' => 12_000]]));
+
+        return $barang->fresh();
+    }
+
+    public function test_kartu_penyesuaian_stok_menampilkan_isi_dari_foto(): void
+    {
+        $barang = $this->barangBerstok();
+
+        $this->sebagai('akuntan')->get(route('barang.show', $barang))
+            ->assertOk()->assertSee('Isi dari foto lembar opname')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_opname_terlampir_di_jurnal_penyesuaian(): void
+    {
+        $barang = $this->barangBerstok();
+
+        $this->sebagai('akuntan')->post(route('barang.sesuaikan', $barang), [
+            'tanggal' => now()->toDateString(),
+            'qty_fisik' => 47,
+            'keterangan' => 'Hasil stok opname',
+            'bukti' => UploadedFile::fake()->image('opname.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $jurnal = \App\Models\Jurnal::where('sumber_jenis', 'Barang')->where('sumber_id', $barang->id)->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Jurnal')->where('objek_id', $jurnal->id)->count());
+        $this->assertSame('47.0000', $barang->fresh()->stok);
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_stok_tidak_berubah(): void
+    {
+        $barang = $this->barangBerstok();
+
+        $this->sebagai('akuntan')->post(route('barang.sesuaikan', $barang), [
+            'tanggal' => now()->toDateString(),
+            'qty_fisik' => 47,
+            'bukti' => UploadedFile::fake()->create('skrip.exe', 10),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame('50.0000', $barang->fresh()->stok);
+    }
 }

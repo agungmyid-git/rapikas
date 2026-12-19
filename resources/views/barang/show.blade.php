@@ -132,7 +132,7 @@
 
             {{-- ----------------------------------------- Penyesuaian stok --}}
             @if ($barang->dicatatStoknya() && boleh('admin', 'akuntan'))
-                <form method="POST" action="{{ route('barang.sesuaikan', $barang) }}"
+                <form method="POST" action="{{ route('barang.sesuaikan', $barang) }}" enctype="multipart/form-data"
                       class="kartu tanpa-cetak space-y-3 p-4"
                       onsubmit="return confirm('Sesuaikan stok ke hasil hitung fisik? Selisihnya akan dijurnalkan.')">
                     @csrf
@@ -141,6 +141,10 @@
                         Masukkan jumlah yang benar-benar ada di rak. Selisihnya dibukukan sebagai
                         Beban Selisih Persediaan, supaya nilai di neraca tetap cocok dengan barangnya.
                     </p>
+
+                    <x-foto-nota judul="Isi dari foto lembar opname"
+                                 keterangan="Foto lembar hitung fisik. Jumlah untuk barang ini dan tanggalnya dicoba dibaca otomatis; fotonya ikut tersimpan di jurnal penyesuaiannya."
+                                 :opsi="['mode' => 'stok', 'barang' => [['id' => $barang->id, 'nama' => $barang->nama, 'kode' => $barang->kode]]]" />
 
                     <div>
                         <label class="label" for="sesuai_tanggal">Tanggal hitung</label>

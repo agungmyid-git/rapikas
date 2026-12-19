@@ -3,7 +3,7 @@
 // Seluruh pembacaan terjadi di browser (Tesseract, WebAssembly). Foto tidak
 // dikirim ke mana pun selain sebagai lampiran transaksi saat disimpan.
 // Mesin OCR (~5 MB) baru diunduh ketika pengguna benar-benar memilih foto.
-import { urai, uraiBaris, cocokkanKontak } from './pengurai.js';
+import { urai, uraiBaris, cocokkanKontak, cariJumlahBarang } from './pengurai.js';
 
 const SISI_MAKS = 2000;          // piksel; cukup untuk OCR, berkas tetap di bawah batas lampiran
 const MUTU_JPEG = 0.85;
@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset | stok
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,15 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.mode === 'aset') {
+        if (this.mode === 'stok') {
+            // Lembar stok opname: jumlah fisik barang ini saja.
+            const jumlah = this.barang[0] ? cariJumlahBarang(this.teks, this.barang[0]) : null;
+            if (jumlah !== null) atur('qty_fisik', jumlah, 'jumlah fisik');
+            if (hasil.tanggal) atur('sesuai_tanggal', hasil.tanggal, 'tanggal hitung');
+            if (kosong('sesuai_ket')) {
+                atur('sesuai_ket', hasil.nomor ? `Hasil stok opname, lembar ${hasil.nomor}` : 'Hasil stok opname', 'keterangan');
+            }
+        } else if (this.mode === 'aset') {
             if (hasil.total) atur('harga_perolehan', hasil.total, 'harga perolehan');
             if (hasil.tanggal) atur('tanggal_perolehan', hasil.tanggal, 'tanggal perolehan');
             // Nama aset hanya diambil bila notanya berisi satu barang — kalau lebih,
