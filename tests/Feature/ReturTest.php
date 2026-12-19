@@ -397,6 +397,55 @@ class ReturTest extends TestCase
 
     // ---------------------------------------------------------------- bantu
 
+    // ------------------------------------------------------------ foto nota
+
+    public function test_form_retur_menampilkan_isi_dari_foto_nota(): void
+    {
+        $faktur = $this->jualKredit(20, 18_000);
+
+        $this->sebagai('kasir')->get(route('retur.jual.form', $faktur))
+            ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false)->assertSee('Jeruk Medan');
+    }
+
+    public function test_foto_nota_retur_ikut_terlampir_dan_tampil(): void
+    {
+        $tagihan = $this->beliKredit(10, 12_000);
+
+        $this->sebagai('kasir')->post(route('retur.beli.simpan', $tagihan), [
+            'tanggal' => now()->toDateString(),
+            'alasan' => 'Sesuai nota retur RT-01',
+            'cara_kembali' => ReturPembelian::POTONG_TAGIHAN,
+            'baris' => [['baris_id' => $tagihan->baris->first()->id, 'qty' => 2]],
+            'bukti' => \Illuminate\Http\UploadedFile::fake()->image('nota-retur.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $retur = ReturPembelian::latest('id')->firstOrFail();
+        $this->assertSame(1, \App\Models\Lampiran::where('objek_jenis', 'ReturPembelian')->where('objek_id', $retur->id)->count());
+
+        $this->sebagai('kasir')->get(route('retur.beli.show', $retur))
+            ->assertOk()->assertSee('Bukti retur')->assertSee('nota-retur.jpg');
+
+        \Illuminate\Support\Facades\File::deleteDirectory(storage_path('app/lampiran/'.$this->usaha->basis_data));
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_retur_tidak_tercatat(): void
+    {
+        $faktur = $this->jualKredit(20, 18_000);
+
+        $this->sebagai('kasir')->post(route('retur.jual.simpan', $faktur), [
+            'tanggal' => now()->toDateString(),
+            'alasan' => 'Busuk',
+            'cara_kembali' => ReturPenjualan::POTONG_TAGIHAN,
+            'baris' => [['baris_id' => $faktur->baris->first()->id, 'qty' => 2]],
+            'bukti' => \Illuminate\Http\UploadedFile::fake()->create('skrip.exe', 10),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, ReturPenjualan::count());
+    }
+
     private function modal(float $jumlah): void
     {
         $kas = app(KasService::class);

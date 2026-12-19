@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\AkunKas;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
@@ -26,6 +27,8 @@ use Illuminate\Http\Request;
  */
 class ReturController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(
         private ReturPenjualanService $returJual,
         private ReturPembelianService $returBeli,
@@ -73,8 +76,8 @@ class ReturController extends Controller
 
         $retur = $this->returJual->buat($dokumen, $data, $data['baris']);
 
-        return redirect()->route('retur.jual.show', $retur)
-            ->with('pesan', "Retur {$retur->nomor} tercatat. Stok dan buku besar sudah diperbarui.");
+        return $this->lampirkanBukti($request, $retur, redirect()->route('retur.jual.show', $retur)
+            ->with('pesan', "Retur {$retur->nomor} tercatat. Stok dan buku besar sudah diperbarui."));
     }
 
     public function showPenjualan(ReturPenjualan $retur)
@@ -113,8 +116,8 @@ class ReturController extends Controller
 
         $retur = $this->returBeli->buat($dokumen, $data, $data['baris']);
 
-        return redirect()->route('retur.beli.show', $retur)
-            ->with('pesan', "Retur {$retur->nomor} tercatat. Stok dan buku besar sudah diperbarui.");
+        return $this->lampirkanBukti($request, $retur, redirect()->route('retur.beli.show', $retur)
+            ->with('pesan', "Retur {$retur->nomor} tercatat. Stok dan buku besar sudah diperbarui."));
     }
 
     public function showPembelian(ReturPembelian $retur)
@@ -159,6 +162,8 @@ class ReturController extends Controller
             'cara_kembali' => 'cara pengembalian',
             'baris' => 'barang yang diretur',
         ]);
+
+        $this->sahkanBukti($request);
 
         // Baris tanpa kuantitas dibuang di sini supaya service tidak perlu
         // mengurus bentuk masukan dari formulir.

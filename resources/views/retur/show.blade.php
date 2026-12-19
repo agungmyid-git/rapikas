@@ -167,6 +167,8 @@
         </div>
     @endif
 
+    <x-lampiran :objek="$retur" judul="Bukti retur" />
+
     {{-- ------------------------------------------------------------- Aksi --}}
     <div class="tanpa-cetak flex flex-wrap gap-2">
         @if ($retur->berlaku() && boleh('admin', 'akuntan'))

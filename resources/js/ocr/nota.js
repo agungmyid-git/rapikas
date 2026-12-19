@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,15 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.modeBaris()) {
+        if (this.mode === 'retur') {
+            // Hanya barang yang cocok dengan baris dokumen asal; jumlahnya saja yang dipakai.
+            const baris = uraiBaris(this.teks, this.barang).filter((b) => b.barang_id);
+            if (baris.length) {
+                window.dispatchEvent(new CustomEvent('nota-baris', { detail: { baris } }));
+                this.terisi.push(`jumlah ${baris.length} barang`);
+            }
+            if (hasil.nomor && kosong('alasan')) atur('alasan', `Sesuai nota retur ${hasil.nomor}`, 'alasan');
+        } else if (this.modeBaris()) {
             const baris = uraiBaris(this.teks, this.barang);
             if (baris.length || hasil.total) {
                 window.dispatchEvent(new CustomEvent('nota-baris', {

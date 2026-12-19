@@ -43,11 +43,19 @@
     </div>
 @else
 
-<form method="POST"
+<form method="POST" enctype="multipart/form-data"
       action="{{ route($jual ? 'retur.jual.simpan' : 'retur.beli.simpan', $dokumen) }}"
       x-data="returForm(@js($barisJson), {{ $tarifPpn }}, {{ (float) $dokumen->diskon }}, {{ (float) $dokumen->subtotal }})"
+      @nota-baris.window="isiDariNota($event.detail)"
       class="space-y-4">
     @csrf
+
+    <x-foto-nota keterangan="Foto nota retur atau surat jalan pengembalian. Tanggal dan jumlah tiap barang yang namanya cocok dengan baris di bawah dicoba dibaca otomatis; fotonya ikut tersimpan sebagai bukti."
+                 :opsi="[
+                     'mode' => 'retur',
+                     'barang' => $barisJson->filter(fn ($b) => $b['sisa'] > 0)
+                         ->map(fn ($b) => ['id' => $b['id'], 'nama' => $b['deskripsi']])->values(),
+                 ]" />
 
     <div class="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
         Isikan berapa banyak yang benar-benar kembali. Harga pokoknya diambil dari
@@ -130,7 +138,8 @@
                 </thead>
                 <tbody>
                     <template x-for="(b, i) in baris" :key="b.id">
-                        <tr :class="b.sisa <= 0 ? 'opacity-50' : ''">
+                        <tr :class="[b.sisa <= 0 ? 'opacity-50' : '', b.dariNota ? 'bg-amber-50' : '']"
+                            @input="b.dariNota = false">
                             <td>
                                 <span x-text="b.deskripsi"></span>
                                 <input type="hidden" :name="`baris[${i}][baris_id]`" :value="b.id">
@@ -191,7 +200,20 @@
             diskonFaktur,
             subtotalFaktur,
             cara: @js($bolehPotong ? 'potong_tagihan' : 'uang_kembali'),
-            baris: baris.map(b => ({ ...b, qty: null })),
+            baris: baris.map(b => ({ ...b, qty: null, dariNota: false })),
+
+            /*
+             * Jumlah dari foto nota retur (resources/js/ocr/nota.js). Hanya baris
+             * yang cocok dan masih kosong; tidak pernah melebihi sisa yang bisa diretur.
+             */
+            isiDariNota({ baris }) {
+                for (const n of baris || []) {
+                    const b = this.baris.find(x => String(x.id) === String(n.barang_id));
+                    if (!b || b.sisa <= 0 || Number(b.qty) > 0) continue;
+                    b.qty = Math.min(Number(n.qty) || 1, b.sisa);
+                    b.dariNota = true;
+                }
+            },
 
             nilaiBaris(b) {
                 return (Number(b.qty) || 0) * b.harga;

@@ -7,6 +7,8 @@ use App\Models\Lampiran;
 use App\Models\Pembayaran;
 use App\Models\Pembelian;
 use App\Models\Penjualan;
+use App\Models\ReturPembelian;
+use App\Models\ReturPenjualan;
 use App\Models\TransaksiKas;
 use App\Services\Exceptions\GalatPembukuan;
 use App\Tenancy\PengelolaUsaha;
@@ -69,6 +71,8 @@ class LampiranService
         'Pembelian' => Pembelian::class,
         'Pembayaran' => Pembayaran::class,
         'Jurnal' => Jurnal::class,
+        'ReturPenjualan' => ReturPenjualan::class,
+        'ReturPembelian' => ReturPembelian::class,
     ];
 
     public function __construct(
