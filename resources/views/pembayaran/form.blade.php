@@ -19,10 +19,21 @@
     ])->values();
 @endphp
 
-<form method="POST" action="{{ route('pembayaran.simpan') }}"
-      x-data="pelunasan(@js($fakturJson), @js($arah))" class="space-y-4">
+<form method="POST" action="{{ route('pembayaran.simpan') }}" enctype="multipart/form-data"
+      x-data="pelunasan(@js($fakturJson), @js($arah))"
+      @nota-bayar.window="bagiDariNota($event.detail.total)"
+      class="space-y-4">
     @csrf
     <input type="hidden" name="arah" value="{{ $arah }}">
+
+    <x-foto-nota :keterangan="$arah === 'masuk'
+                     ? 'Foto bukti transfer, kuitansi, atau slip setoran dari pelanggan. Tanggal, jumlah, nomor, dan pelanggannya dicoba dibaca otomatis; fotonya ikut tersimpan sebagai bukti.'
+                     : 'Foto kuitansi pemasok atau bukti transfermu. Tanggal, jumlah, nomor, dan pemasoknya dicoba dibaca otomatis; fotonya ikut tersimpan sebagai bukti.'"
+                 :opsi="[
+                     'mode' => 'pembayaran',
+                     'jenis' => $arah,
+                     'kontak' => $kontak->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+                 ]" />
 
     <div class="kartu grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
@@ -184,6 +195,14 @@
                     this.alokasi[f.id] = Math.round(bagian * 100) / 100;
                     sisa = Math.round((sisa - bagian) * 100) / 100;
                 }
+            },
+
+            /** Jumlah dari foto nota (resources/js/ocr/nota.js): dibagi ke faktur terlama bila belum dibagi. */
+            bagiDariNota(total) {
+                this.$nextTick(() => {
+                    if (!(Number(this.jumlah) > 0)) this.jumlah = Number(total) || 0;
+                    if (this.totalAlokasi() === 0) this.isiOtomatis();
+                });
             },
 
             totalAlokasi() {

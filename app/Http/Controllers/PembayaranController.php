@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\AkunKas;
 use App\Models\Kontak;
 use App\Models\Pembayaran;
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
  */
 class PembayaranController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(private PembayaranService $pembayaran) {}
 
     public function index(Request $request)
@@ -78,14 +81,16 @@ class PembayaranController extends Controller
             'jumlah' => 'jumlah',
         ]);
 
+        $this->sahkanBukti($request);
+
         $alokasi = $data['alokasi'] ?? [];
         unset($data['alokasi']);
 
         $bayar = $this->pembayaran->buat($data, $alokasi);
         $this->pembayaran->posting($bayar);
 
-        return redirect()->route('pembayaran.show', $bayar)
-            ->with('pesan', "Pembayaran {$bayar->nomor} tercatat.");
+        return $this->lampirkanBukti($request, $bayar, redirect()->route('pembayaran.show', $bayar)
+            ->with('pesan', "Pembayaran {$bayar->nomor} tercatat."));
     }
 
     /** Tombol "lunasi" di halaman faktur. */

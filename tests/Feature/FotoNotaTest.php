@@ -234,4 +234,47 @@ class FotoNotaTest extends TestCase
         $this->sebagai('akuntan')->get(route('jurnal.show', $jurnal))
             ->assertOk()->assertSee('Bukti jurnal')->assertSee('kuitansi.jpg');
     }
+
+    // --------------------------------------------------------- pembayaran
+
+    public function test_form_pembayaran_menampilkan_isi_dari_foto_nota(): void
+    {
+        foreach (['masuk', 'keluar'] as $arah) {
+            $this->sebagai('kasir')->get(route('pembayaran.form', $arah))
+                ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false)
+                ->assertSee('multipart/form-data', false);
+        }
+    }
+
+    public function test_foto_bukti_pembayaran_ikut_terlampir(): void
+    {
+        $this->sebagai('kasir')->post(route('pembayaran.simpan'), [
+            'arah' => 'masuk',
+            'tanggal' => '2026-12-18',
+            'akun_kas_id' => AkunKas::firstOrFail()->id,
+            'jumlah' => 500_000,
+            'metode' => 'transfer',
+            'referensi' => 'TRF-001',
+            'bukti' => UploadedFile::fake()->image('transfer.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $bayar = \App\Models\Pembayaran::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Pembayaran')->where('objek_id', $bayar->id)->count());
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_di_pembayaran(): void
+    {
+        $this->sebagai('kasir')->post(route('pembayaran.simpan'), [
+            'arah' => 'masuk',
+            'tanggal' => '2026-12-18',
+            'akun_kas_id' => AkunKas::firstOrFail()->id,
+            'jumlah' => 500_000,
+            'metode' => 'tunai',
+            'bukti' => UploadedFile::fake()->create('skrip.exe', 10),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, \App\Models\Pembayaran::count());
+    }
 }

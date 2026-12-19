@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -150,12 +150,22 @@ export default (opsi = {}) => ({
         }
 
         if (kosong('keterangan')) {
-            // Di nota penjualan, nama di kepala nota biasanya nama usaha sendiri —
-            // keterangan hanya diisi bila pelanggannya dikenali.
-            const nama = this.mode === 'penjualan' ? kontak?.nama : (kontak?.nama || hasil.toko);
-            const awalan = { pembelian: 'Pembelian dari ', penjualan: 'Penjualan ke ', jurnal: 'Sesuai nota ' }[this.mode]
-                ?? (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
+            // Di nota penjualan, nama di kepala nota biasanya nama usaha sendiri; di
+            // bukti transfer, nama bank. Keterangan hanya diisi bila kontaknya dikenali.
+            const hanyaKontak = this.mode === 'penjualan' || this.mode === 'pembayaran';
+            const nama = hanyaKontak ? kontak?.nama : (kontak?.nama || hasil.toko);
+            const awalan = {
+                pembelian: 'Pembelian dari ',
+                penjualan: 'Penjualan ke ',
+                jurnal: 'Sesuai nota ',
+                pembayaran: this.jenis === 'masuk' ? 'Pembayaran dari ' : 'Pembayaran ke ',
+            }[this.mode] ?? (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
             if (nama) atur('keterangan', awalan + nama, 'keterangan');
+        }
+
+        // Pembayaran: bagikan jumlahnya ke faktur terlama, bila belum dibagi.
+        if (this.mode === 'pembayaran' && hasil.total) {
+            window.dispatchEvent(new CustomEvent('nota-bayar', { detail: { total: hasil.total } }));
         }
 
         if (this.terisi.length) {
