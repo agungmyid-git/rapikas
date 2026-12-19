@@ -30,6 +30,8 @@
             @yield('isi')
         </div>
 
+        @yield('setelah-kartu')
+
         <p class="mt-6 text-center text-xs text-slate-500">
             Laporan menurut SAK EMKM &middot; PPh Final UMKM 0,5% (PP 55/2022)
         </p>
