@@ -51,6 +51,17 @@ Route::middleware('guest')->group(function () {
     Route::post('/daftar', [UsahaController::class, 'daftar'])->middleware('throttle:daftar');
 });
 
+// Halaman muka. Pengguna yang sudah masuk langsung ke daftar usahanya.
+// Pemasangan mandiri tidak memakai halaman promosi layanan resmi: tamu
+// langsung diarahkan ke halaman masuk.
+Route::get('/', function () {
+    if (auth()->check()) {
+        return redirect()->route('usaha.pilih');
+    }
+
+    return config('rapikas.layanan_resmi') ? view('beranda') : redirect()->route('login');
+})->name('beranda');
+
 // Kebijakan Privasi dan Ketentuan Layanan — terbuka untuk siapa pun.
 Route::view('/privasi', 'legal.privasi')->name('privasi');
 Route::view('/ketentuan', 'legal.ketentuan')->name('ketentuan');
@@ -64,7 +75,6 @@ Route::get('/masuk/google/kembali', [GoogleMasukController::class, 'kembali'])
 
 // ------------------------------------------------- Sesudah masuk, sebelum usaha
 Route::middleware('auth')->group(function () {
-    Route::get('/', fn () => redirect()->route('usaha.pilih'));
     Route::get('/usaha', [UsahaController::class, 'pilih'])->name('usaha.pilih');
     Route::post('/usaha/{usaha:slug}/buka', [UsahaController::class, 'buka'])->name('usaha.buka');
     Route::get('/usaha/baru', [UsahaController::class, 'formTambah'])->name('usaha.baru');
