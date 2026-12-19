@@ -23,8 +23,9 @@
             <x-logo varian="lambang" terang tinggi="h-9" class="shrink-0" />
             <div class="min-w-0" :class="samping ? '' : 'lg:hidden'">
                 {{-- Tulisan dipotong dari logo asli (versi terang) supaya hurufnya sama persis. --}}
-                <img src="{{ asset('gambar/rapikas-tulisan-terang.png') }}" alt="RapiKas" class="h-5 w-auto">
-                <div class="mt-1 truncate text-xs text-slate-300">{{ $usahaAktif->nama }}</div>
+                <img src="{{ asset('gambar/rapikas-tulisan-terang.png') }}" alt="RapiKas" class="h-6 w-auto max-w-none">
+                <img src="{{ asset('gambar/rapikas-slogan-terang.png') }}" alt="Kas Rapi, Bisnis Hepi" class="mt-1 h-2 w-auto max-w-none opacity-80">
+                <div class="mt-1.5 truncate text-xs text-slate-300">{{ $usahaAktif->nama }}</div>
             </div>
         </div>
 

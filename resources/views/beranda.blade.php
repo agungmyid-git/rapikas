@@ -306,8 +306,11 @@
 <footer class="border-t border-slate-200">
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500 md:flex-row">
         <div class="flex items-center gap-3">
-            <x-logo varian="lambang" tinggi="h-7" />
-            <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-4 w-auto">
+            <x-logo varian="lambang" tinggi="h-9" class="shrink-0" />
+            <span class="flex shrink-0 flex-col items-start gap-1">
+                <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-6 w-auto max-w-none">
+                <img src="{{ asset('gambar/rapikas-slogan.png') }}" alt="Kas Rapi, Bisnis Hepi" class="h-2 w-auto max-w-none">
+            </span>
             <span class="hidden sm:inline">&middot;</span>
             <span class="hidden sm:inline">Pembukuan SAK EMKM untuk UMKM Indonesia</span>
         </div>
