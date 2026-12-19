@@ -17,12 +17,13 @@ rinciannya.
 ## Syarat tambahan menurut Pasal 7(b) — atribusi pengarang
 
 Setiap salinan, versi ubahan, dan karya turunan RapiKas yang memiliki antarmuka
-pengguna interaktif **wajib tetap menampilkan**, di setiap halaman yang
-memakai tata letak utama aplikasi (sesudah masuk) maupun halaman masuk:
+pengguna interaktif **wajib tetap menampilkan**:
 
 1. baris atribusi **"© <tahun> dikembangkan oleh agung.my.id"**, dengan
-   "agung.my.id" bertaut ke `https://agung.my.id`; dan
-2. tautan **"Beri Dukungan"** ke `https://saweria.co/agungmyid`,
+   "agung.my.id" bertaut ke `https://agung.my.id`, di halaman masuk dan di
+   setiap halaman yang memakai tata letak utama aplikasi (sesudah masuk); dan
+2. tautan **"Beri Dukungan"** ke `https://saweria.co/agungmyid` di setiap
+   halaman yang memakai tata letak utama aplikasi (sesudah masuk),
 
 dalam keadaan **terlihat dan dapat diklik** oleh pengguna, tidak disembunyikan,
 tidak dikecilkan sampai tak terbaca, dan tidak dialihkan ke alamat lain.

@@ -52,6 +52,6 @@ class PrivasiTest extends TestCase
     {
         $this->get(route('login'))->assertOk()
             ->assertSee('dikembangkan oleh', false)
-            ->assertSee('https://saweria.co/agungmyid', false);
+            ->assertSee('https://agung.my.id', false);
     }
 }

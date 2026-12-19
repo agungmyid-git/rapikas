@@ -30,8 +30,6 @@
             @yield('isi')
         </div>
 
-        @yield('setelah-kartu')
-
         <p class="mt-6 text-center text-xs text-slate-500">
             Laporan menurut SAK EMKM &middot; PPh Final UMKM 0,5% (PP 55/2022)
         </p>
@@ -45,16 +43,13 @@
         </p>
         {{--
             PEMBERITAHUAN ATRIBUSI — WAJIB DIPERTAHANKAN.
-            Baris kredit "dikembangkan oleh agung.my.id" dan tautan "Beri Dukungan"
-            (saweria.co/agungmyid) adalah atribusi pengarang menurut syarat tambahan
+            Baris kredit "dikembangkan oleh agung.my.id" adalah atribusi pengarang menurut syarat tambahan
             AGPL-3.0 Pasal 7(b) dalam berkas ATRIBUSI.md. Menghapus atau
             menyembunyikannya pada salinan atau turunan RapiKas melanggar lisensi.
         --}}
         <p class="mt-2 text-center text-[11px] text-slate-400">
             &copy; {{ date('Y') }} dikembangkan oleh
             <a href="https://agung.my.id" target="_blank" rel="noopener" class="font-medium text-slate-500 hover:underline">agung.my.id</a>
-            &middot;
-            <a href="https://saweria.co/agungmyid" target="_blank" rel="noopener" class="font-medium text-pink-600 hover:underline">&hearts; Beri Dukungan</a>
         </p>
     </div>
 </main>
