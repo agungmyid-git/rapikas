@@ -3,7 +3,7 @@
 // Seluruh pembacaan terjadi di browser (Tesseract, WebAssembly). Foto tidak
 // dikirim ke mana pun selain sebagai lampiran transaksi saat disimpan.
 // Mesin OCR (~5 MB) baru diunduh ketika pengguna benar-benar memilih foto.
-import { urai, cocokkanKontak } from './pengurai.js';
+import { urai, uraiBaris, cocokkanKontak } from './pengurai.js';
 
 const SISI_MAKS = 2000;          // piksel; cukup untuk OCR, berkas tetap di bawah batas lampiran
 const MUTU_JPEG = 0.85;
@@ -28,15 +28,25 @@ export default (opsi = {}) => ({
     pesan: '',
     teks: '',
     terisi: [],
+    mengisi: false,
     jenis: opsi.jenis || 'keluar',
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
+    mode: opsi.mode || 'kas',            // kas | pembelian
+    barang: opsi.barang || [],
+
+    /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
+    cakupan() {
+        return this.$root.closest('form') || this.$root;
+    },
+
     init() {
-        const kontak = this.$root.querySelector('#kontak_id');
+        const form = this.cakupan();
+        const kontak = form.querySelector('#kontak_id');
         kontak?.addEventListener('change', () => this.sarankanAkun());
-        this.$root.addEventListener('input', (e) => this.lepasSorot(e.target));
-        this.$root.addEventListener('change', (e) => { if (e.target.id !== 'kontak_id') this.lepasSorot(e.target); });
+        form.addEventListener('input', (e) => this.lepasSorot(e.target));
+        form.addEventListener('change', (e) => { if (e.target.id !== 'kontak_id') this.lepasSorot(e.target); });
     },
 
     async pilih(event) {
@@ -98,15 +108,30 @@ export default (opsi = {}) => ({
     isi(hasil) {
         this.terisi = [];
         const atur = (id, nilai, label) => {
-            const el = this.$root.querySelector(`#${id}`);
+            const el = this.cakupan().querySelector(`#${id}`);
             if (!el || nilai === null || nilai === undefined || nilai === '') return;
             el.value = nilai;
+            // Beri tahu kolom uang (pemisah ribuan) dan Alpine bahwa nilainya berubah.
+            this.mengisi = true;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+            this.mengisi = false;
             el.classList.add(...SOROT);
             this.terisi.push(label);
         };
-        const kosong = (id) => !this.$root.querySelector(`#${id}`)?.value;
+        const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (hasil.total) atur('jumlah', hasil.total, 'jumlah');
+        if (this.mode === 'pembelian') {
+            const baris = uraiBaris(this.teks, this.barang);
+            if (baris.length || hasil.total) {
+                window.dispatchEvent(new CustomEvent('nota-baris', {
+                    detail: { baris, total: hasil.total, keterangan: hasil.toko },
+                }));
+                this.terisi.push(baris.length ? `${baris.length} baris barang` : 'satu baris senilai total');
+            }
+        } else if (hasil.total) {
+            atur('jumlah', hasil.total, 'jumlah');
+        }
         if (hasil.tanggal) atur('tanggal', hasil.tanggal, 'tanggal');
         if (hasil.nomor && kosong('referensi')) atur('referensi', hasil.nomor, 'no. bukti');
 
@@ -118,7 +143,8 @@ export default (opsi = {}) => ({
 
         if (kosong('keterangan')) {
             const nama = kontak?.nama || hasil.toko;
-            if (nama) atur('keterangan', (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ') + nama, 'keterangan');
+            const awalan = this.mode === 'pembelian' ? 'Pembelian dari ' : (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
+            if (nama) atur('keterangan', awalan + nama, 'keterangan');
         }
 
         if (this.terisi.length) {
@@ -132,9 +158,14 @@ export default (opsi = {}) => ({
 
     // "Ingat pemasok": akun yang terakhir dipakai untuk kontak ini.
     sarankanAkun() {
-        const kontak = this.$root.querySelector('#kontak_id')?.value;
-        const akun = this.$root.querySelector('#akun_lawan_id');
+        const kontak = this.cakupan().querySelector('#kontak_id')?.value;
         const saran = this.saranAkun[kontak];
+        if (this.mode === 'pembelian') {
+            // Baris "bukan barang dagangan" yang akunnya masih kosong.
+            if (saran) window.dispatchEvent(new CustomEvent('nota-akun', { detail: { akun: saran } }));
+            return;
+        }
+        const akun = this.cakupan().querySelector('#akun_lawan_id');
         if (!akun || !saran || akun.value) return;
         if (![...akun.options].some((o) => o.value === String(saran))) return;
         akun.value = String(saran);
@@ -143,6 +174,7 @@ export default (opsi = {}) => ({
     },
 
     lepasSorot(el) {
+        if (this.mengisi) return;
         el?.classList?.remove(...SOROT);
     },
 });

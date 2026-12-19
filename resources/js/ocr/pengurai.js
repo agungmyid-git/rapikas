@@ -77,8 +77,9 @@ function tanggalSah(t, b, h) {
     if (t < 2000 || b < 1 || b > 12 || h < 1 || h > 31) return null;
     const d = new Date(Date.UTC(t, b - 1, h));
     if (d.getUTCMonth() !== b - 1) return null;
-    // Nota dari masa depan hampir pasti salah baca.
+    // Nota dari masa depan, atau lebih tua dari ±13 bulan, hampir pasti salah baca.
     if (d.getTime() > Date.now() + 2 * 86400000) return null;
+    if (d.getTime() < Date.now() - 400 * 86400000) return null;
     return `${t}-${String(b).padStart(2, '0')}-${String(h).padStart(2, '0')}`;
 }
 
@@ -155,4 +156,77 @@ export function urai(teks) {
         nomor: cariNomor(barisan),
         toko: cariToko(barisan),
     };
+}
+
+// ------------------------------------------------------------ baris barang
+
+const SATUAN = /^(x|pcs|pc|sak|kg|gr|g|ons|buah|bh|unit|ltr|liter|l|rit|dus|pak|pack|lusin|m|btg|batang|lbr|lembar|roll|set|kotak|box|botol|btl|ikat|karung|krg|zak|biji|bks|bungkus)$/i;
+const BUKAN_BARIS = /^(no|nota|faktur|invoice|kasir|cashier|npwp|jl|jln|jalan|tgl|tanggal|telp|hp)\b/i;
+
+/** "650.000" atau "10" → angka; kuantitas kecil tanpa pemisah juga diterima. */
+function angkaLonggar(t) {
+    if (/^\d{1,4}$/.test(t)) return parseInt(t, 10);
+    if (/^\d{10,}$/.test(t)) return null;          // nomor pelanggan/telepon, bukan uang
+    return angka(t);
+}
+
+/**
+ * Baris barang dari teks nota: "SEMEN 10 SAK 650.000", "AQUA 600ML 2 3.500 7.000".
+ * Yang diambil hanya baris sebelum baris total; yang tidak meyakinkan dilewati.
+ *
+ * @return {Array<{deskripsi: string, qty: number, harga: number, barang_id: (number|string)}>}
+ */
+export function uraiBaris(teks, daftarBarang = []) {
+    const barisan = teks.split(/\r?\n/).map((b) => b.trim()).filter(Boolean);
+    const hasil = [];
+
+    for (const b of barisan) {
+        if (KATA_TOTAL.some((p) => p.test(b)) && !/sub\s*-?\s*total/i.test(b)) break;
+        if (BUKAN_TOTAL.test(b) || BUKAN_BARIS.test(b) || /sub\s*-?\s*total/i.test(b)) continue;
+        if (b.includes(':')) continue;               // "HARGA JUAL : 22.500" = label ringkasan, bukan barang
+
+        // Pisahkan blok angka (dan satuan) di ujung baris dari deskripsinya.
+        const token = b.split(/\s+/);
+        const ujung = [];
+        while (token.length && (/^(rp\.?)?[\d.,]+$/i.test(token[token.length - 1]) || /^rp\.?$/i.test(token[token.length - 1]) || SATUAN.test(token[token.length - 1]))) {
+            ujung.unshift(token.pop());
+        }
+        const deskripsi = token.join(' ').replace(/[^A-Za-z0-9&.'/\- ]/g, '').trim();
+        const angkaUjung = ujung.filter((t) => !SATUAN.test(t) && !/^rp\.?$/i.test(t)).map((t) => angkaLonggar(t.replace(/^rp\.?/i, ''))).filter((n) => n !== null);
+
+        if ((deskripsi.match(/[A-Za-z]/g) || []).length < 3 || !angkaUjung.length) continue;
+        const nilai = angkaUjung[angkaUjung.length - 1];
+        if (nilai < 100) continue;
+
+        let qty = 1;
+        let harga = nilai;
+        if (angkaUjung.length >= 3) {
+            const [q, h] = angkaUjung;
+            if (q > 0 && Math.abs(q * h - nilai) <= Math.max(1, nilai * 0.01)) { qty = q; harga = h; }
+        } else if (angkaUjung.length === 2) {
+            const [a] = angkaUjung;
+            if (a > 0 && a < 1000 && Number.isInteger(nilai / a)) { qty = a; harga = nilai / a; }
+        }
+
+        const cocok = cocokkanBarang(deskripsi, daftarBarang);
+        hasil.push({ deskripsi: deskripsi.slice(0, 200), qty, harga, barang_id: cocok ? cocok.id : '' });
+    }
+
+    return hasil;
+}
+
+/** Barang yang nama/kodenya muncul di deskripsi baris. Nama terpanjang menang. */
+export function cocokkanBarang(deskripsi, daftarBarang) {
+    const isi = ` ${normalNama(deskripsi)} `;
+    let terbaik = null;
+    for (const g of daftarBarang) {
+        for (const calon of [g.nama, g.kode]) {
+            const n = normalNama(calon || '');
+            if (n.length < 3) continue;
+            if ((isi.includes(` ${n} `) || ` ${n} `.includes(isi)) && (!terbaik || n.length > terbaik.panjang)) {
+                terbaik = { id: g.id, panjang: n.length };
+            }
+        }
+    }
+    return terbaik;
 }

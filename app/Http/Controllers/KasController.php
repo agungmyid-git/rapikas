@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\AkunKas;
 use App\Models\Kontak;
 use App\Models\TransaksiKas;
 use App\Services\BukuBesarService;
-use App\Services\Exceptions\GalatPembukuan;
 use App\Services\KasService;
-use App\Services\LampiranService;
 use Illuminate\Http\Request;
 
 /**
@@ -20,6 +19,8 @@ use Illuminate\Http\Request;
  */
 class KasController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(private KasService $kas) {}
 
     public function index(Request $request, BukuBesarService $bukuBesar)
@@ -165,36 +166,6 @@ class KasController extends Controller
             ->sortBy('id')              // yang terbaru menimpa yang lama
             ->pluck('akun_lawan_id', 'kontak_id')
             ->all();
-    }
-
-    /** Foto nota/bukti yang ikut dikirim bersama formulir (boleh kosong). */
-    private function sahkanBukti(Request $request): void
-    {
-        $request->validate([
-            'bukti' => ['nullable', 'file', 'max:'.(LampiranService::UKURAN_MAKSIMUM / 1024),
-                'mimes:'.implode(',', array_merge(array_values(LampiranService::TIPE), ['jpeg'])),
-            ],
-        ], [], ['bukti' => 'foto nota']);
-    }
-
-    /**
-     * Melampirkan bukti sesudah transaksinya tersimpan. Gagal melampirkan tidak
-     * membatalkan transaksinya — pengguna diberi tahu dan bisa melampirkan
-     * ulang dari halaman transaksi.
-     */
-    private function lampirkanBukti(Request $request, TransaksiKas $trx, $arah)
-    {
-        if (! $request->hasFile('bukti')) {
-            return $arah;
-        }
-
-        try {
-            app(LampiranService::class)->unggah($trx, $request->file('bukti'));
-        } catch (GalatPembukuan $e) {
-            return $arah->with('galat', 'Transaksi tersimpan, tetapi foto nota tidak terlampir: '.$e->getMessage());
-        }
-
-        return $arah;
     }
 
     private function sahkan(Request $request, ?string $jenisTetap = null): array

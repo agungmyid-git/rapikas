@@ -28,12 +28,23 @@
     $ppnPersen = $usahaAktif->memungutPpn() ? (float) $usahaAktif->tarif_ppn : 0;
 @endphp
 
-<form method="POST"
+<form method="POST" enctype="multipart/form-data"
       action="{{ $dokumen ? route('pembelian.perbarui', $dokumen) : route('pembelian.simpan') }}"
       x-data="tagihan(@js($barangJson), @js($barisAwal), {{ $ppnPersen }})"
+      @nota-baris.window="isiDariNota($event.detail)"
+      @nota-akun.window="akunDariNota($event.detail.akun)"
       class="space-y-4">
     @csrf
     @if ($dokumen) @method('PUT') @endif
+
+    <x-foto-nota :judul="$dokumen ? 'Lampirkan foto nota' : 'Isi dari foto nota'"
+                 keterangan="Foto nota atau faktur pemasok. Tanggal, nomor nota, pemasok, dan baris barangnya dicoba dibaca otomatis; fotonya ikut tersimpan sebagai bukti."
+                 :opsi="[
+                     'mode' => 'pembelian',
+                     'kontak' => $kontak->map(fn ($k) => ['id' => $k->id, 'nama' => $k->nama])->values(),
+                     'barang' => $barang->map(fn ($b) => ['id' => $b->id, 'nama' => $b->nama, 'kode' => $b->kode])->values(),
+                     'saranAkun' => (object) $saranAkun,
+                 ]" />
 
     <div class="kartu grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
         <div>
@@ -108,7 +119,7 @@
                 </thead>
                 <tbody>
                     <template x-for="(b, i) in baris" :key="i">
-                        <tr>
+                        <tr :class="b.dariNota ? 'bg-amber-50' : ''" @input="b.dariNota = false" @change="b.dariNota = false">
                             <td>
                                 <select :name="`baris[${i}][barang_id]`" x-model="b.barang_id"
                                         @change="pilihBarang(i)" class="kolom">
@@ -241,10 +252,44 @@
                 qty: Number(b.qty ?? 1),
                 harga: Number(b.harga ?? 0),
                 diskon_persen: Number(b.diskon_persen ?? 0),
+                dariNota: false,
             })),
 
             tambahBaris() {
                 this.baris.push({ barang_id: '', akun_id: '', deskripsi: '', qty: 1, harga: 0, diskon_persen: 0 });
+            },
+
+            /** Masih seperti formulir kosong — belum ada yang diisi pengguna? */
+            barisKosong(daftar = this.baris) {
+                return daftar.every(b => !b.barang_id && !b.akun_id && !b.deskripsi && !(Number(b.harga) > 0));
+            },
+
+            /** Baris dari foto nota (lihat resources/js/ocr/nota.js). Tidak menimpa isian pengguna. */
+            isiDariNota({ baris, total, keterangan }) {
+                let baru = (baris || []).map(b => ({
+                    barang_id: b.barang_id ? String(b.barang_id) : '',
+                    akun_id: '',
+                    deskripsi: b.deskripsi || '',
+                    qty: Number(b.qty) || 1,
+                    harga: Number(b.harga) || 0,
+                    diskon_persen: 0,
+                    dariNota: true,
+                }));
+                if (!baru.length && total) {
+                    baru = [{ barang_id: '', akun_id: '', deskripsi: keterangan ? `Belanja di ${keterangan}` : 'Belanja',
+                              qty: 1, harga: Number(total), diskon_persen: 0, dariNota: true }];
+                }
+                if (!baru.length) return;
+                // Baris dari foto sebelumnya yang belum disentuh diganti, bukan ditumpuk.
+                const tetap = this.baris.filter(b => !b.dariNota);
+                this.baris = this.barisKosong(tetap) ? baru : tetap.concat(baru);
+            },
+
+            /** "Ingat pemasok": akun terakhir untuk baris yang bukan barang dagangan. */
+            akunDariNota(akun) {
+                this.baris.forEach(b => {
+                    if (!b.barang_id && !b.akun_id) { b.akun_id = String(akun); b.dariNota = true; }
+                });
             },
 
             hapusBaris(i) {
