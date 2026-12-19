@@ -231,23 +231,23 @@
         </div>
 
         <div class="mt-10 grid gap-6 md:grid-cols-3">
-            <div class="kartu border-2 border-rapi-600 p-6">
+            <div class="kartu flex flex-col border-2 border-rapi-600 p-6">
                 <p class="text-xs font-semibold uppercase tracking-wide text-rapi-600">Paling mudah</p>
                 <h3 class="mt-2 text-lg font-semibold text-slate-900">Pakai di rapikas.web.id</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-600">Daftar, langsung mencatat. Server, cadangan, dan pembaruan diurus.</p>
-                <a href="{{ $ctaUrl }}" class="tombol-utama mt-5 w-full">{{ $ctaTeks }}</a>
+                <p class="mb-5 mt-2 text-sm leading-relaxed text-slate-600">Daftar, langsung mencatat. Server, cadangan, dan pembaruan diurus.</p>
+                <a href="{{ $ctaUrl }}" class="tombol-utama mt-auto w-full">{{ $ctaTeks }}</a>
             </div>
-            <div class="kartu p-6">
+            <div class="kartu flex flex-col p-6">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Untuk yang bisa</p>
                 <h3 class="mt-2 text-lg font-semibold text-slate-900">Pasang sendiri</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-600">Jalankan di server atau komputermu sendiri dengan Docker. Datamu sepenuhnya di tanganmu.</p>
-                <a href="{{ $docs }}/pasang/sendiri/" target="_blank" rel="noopener" class="tombol-biasa mt-5 w-full">Panduan pasang</a>
+                <p class="mb-5 mt-2 text-sm leading-relaxed text-slate-600">Jalankan di server atau komputermu sendiri dengan Docker. Datamu sepenuhnya di tanganmu.</p>
+                <a href="{{ $docs }}/pasang/sendiri/" target="_blank" rel="noopener" class="tombol-biasa mt-auto w-full">Panduan pasang</a>
             </div>
-            <div class="kartu p-6">
+            <div class="kartu flex flex-col p-6">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Untuk yang sibuk</p>
                 <h3 class="mt-2 text-lg font-semibold text-slate-900">Dipasangkan</h3>
-                <p class="mt-2 text-sm leading-relaxed text-slate-600">Mau RapiKas di server milik usahamu tapi tidak sempat memasang? Bisa dipasangkan.</p>
-                <a href="{{ $docs }}/pasang/jasa/" target="_blank" rel="noopener" class="tombol-biasa mt-5 w-full">Selengkapnya</a>
+                <p class="mb-5 mt-2 text-sm leading-relaxed text-slate-600">Mau RapiKas di server milik usahamu tapi tidak sempat memasang? Bisa dipasangkan.</p>
+                <a href="{{ $docs }}/pasang/jasa/" target="_blank" rel="noopener" class="tombol-biasa mt-auto w-full">Selengkapnya</a>
             </div>
         </div>
 
