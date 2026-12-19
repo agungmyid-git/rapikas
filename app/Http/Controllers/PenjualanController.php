@@ -2,15 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\AkunKas;
 use App\Models\Barang;
 use App\Models\Kontak;
 use App\Models\Penjualan;
+use App\Models\PenjualanBaris;
 use App\Services\PenjualanService;
 use Illuminate\Http\Request;
 
 class PenjualanController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(private PenjualanService $penjualan) {}
 
     public function index(Request $request)
@@ -49,6 +53,7 @@ class PenjualanController extends Controller
     public function simpan(Request $request)
     {
         [$data, $baris] = $this->sahkan($request);
+        $this->sahkanBukti($request);
 
         $faktur = $this->penjualan->buat($data, $baris);
 
@@ -56,13 +61,14 @@ class PenjualanController extends Controller
             $this->penjualan->posting($faktur);
         }
 
-        return redirect()->route('penjualan.show', $faktur)
-            ->with('pesan', "Faktur {$faktur->nomor} tersimpan.");
+        return $this->lampirkanBukti($request, $faktur, redirect()->route('penjualan.show', $faktur)
+            ->with('pesan', "Faktur {$faktur->nomor} tersimpan."));
     }
 
     public function perbarui(Request $request, Penjualan $dokumen)
     {
         [$data, $baris] = $this->sahkan($request);
+        $this->sahkanBukti($request);
 
         $this->penjualan->ubah($dokumen, $data, $baris);
 
@@ -70,7 +76,8 @@ class PenjualanController extends Controller
             $this->penjualan->posting($dokumen);
         }
 
-        return redirect()->route('penjualan.show', $dokumen)->with('pesan', 'Faktur diperbarui.');
+        return $this->lampirkanBukti($request, $dokumen,
+            redirect()->route('penjualan.show', $dokumen)->with('pesan', 'Faktur diperbarui.'));
     }
 
     public function show(Penjualan $dokumen)
@@ -120,7 +127,29 @@ class PenjualanController extends Controller
             'barang' => Barang::aktif()->orderBy('nama')->get(),
             'daftarKas' => AkunKas::aktif()->orderByDesc('utama')->get(),
             'akunPendapatan' => $this->penjualan->akunPendapatan(),
+            'saranAkun' => $this->saranAkun(),
         ];
+    }
+
+    /**
+     * "Ingat pelanggan": untuk tiap pelanggan, akun pendapatan yang terakhir
+     * dipakai pada baris bebas (bukan barang dagangan).
+     *
+     * @return array<int, int> kontak_id => akun_id
+     */
+    private function saranAkun(): array
+    {
+        return PenjualanBaris::query()
+            ->join('penjualan', 'penjualan.id', '=', 'penjualan_baris.penjualan_id')
+            ->where('penjualan.status', '!=', Penjualan::DIBATALKAN)
+            ->whereNotNull('penjualan.kontak_id')
+            ->whereNull('penjualan_baris.barang_id')
+            ->whereNotNull('penjualan_baris.akun_id')
+            ->reorder('penjualan_baris.id', 'desc')->limit(500)
+            ->get(['penjualan_baris.id', 'penjualan.kontak_id', 'penjualan_baris.akun_id'])
+            ->sortBy('id')
+            ->pluck('akun_id', 'kontak_id')
+            ->all();
     }
 
     /** @return array{0:array,1:array} */

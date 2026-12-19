@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,7 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.mode === 'pembelian') {
+        if (this.modeBaris()) {
             const baris = uraiBaris(this.teks, this.barang);
             if (baris.length || hasil.total) {
                 window.dispatchEvent(new CustomEvent('nota-baris', {
@@ -142,8 +142,11 @@ export default (opsi = {}) => ({
         }
 
         if (kosong('keterangan')) {
-            const nama = kontak?.nama || hasil.toko;
-            const awalan = this.mode === 'pembelian' ? 'Pembelian dari ' : (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
+            // Di nota penjualan, nama di kepala nota biasanya nama usaha sendiri —
+            // keterangan hanya diisi bila pelanggannya dikenali.
+            const nama = this.mode === 'penjualan' ? kontak?.nama : (kontak?.nama || hasil.toko);
+            const awalan = { pembelian: 'Pembelian dari ', penjualan: 'Penjualan ke ' }[this.mode]
+                ?? (this.jenis === 'masuk' ? 'Diterima dari ' : 'Belanja di ');
             if (nama) atur('keterangan', awalan + nama, 'keterangan');
         }
 
@@ -156,12 +159,17 @@ export default (opsi = {}) => ({
         }
     },
 
-    // "Ingat pemasok": akun yang terakhir dipakai untuk kontak ini.
+    /** Formulir berbaris (pembelian/penjualan): hasilnya dikirim sebagai baris, bukan satu jumlah. */
+    modeBaris() {
+        return this.mode === 'pembelian' || this.mode === 'penjualan';
+    },
+
+    // "Ingat pemasok/pelanggan": akun yang terakhir dipakai untuk kontak ini.
     sarankanAkun() {
         const kontak = this.cakupan().querySelector('#kontak_id')?.value;
         const saran = this.saranAkun[kontak];
-        if (this.mode === 'pembelian') {
-            // Baris "bukan barang dagangan" yang akunnya masih kosong.
+        if (this.modeBaris()) {
+            // Baris bebas (bukan barang dagangan) yang akunnya masih kosong.
             if (saran) window.dispatchEvent(new CustomEvent('nota-akun', { detail: { akun: saran } }));
             return;
         }

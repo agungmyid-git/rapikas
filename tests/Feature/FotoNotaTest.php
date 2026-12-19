@@ -150,4 +150,57 @@ class FotoNotaTest extends TestCase
             ->assertOk()
             ->assertViewHas('saranAkun', fn ($saran) => ($saran[$pemasok->id] ?? null) == $akun);
     }
+
+    // ---------------------------------------------------------- penjualan
+
+    private function akunPendapatan(): int
+    {
+        return app(\App\Services\PenjualanService::class)->akunPendapatan()->firstOrFail()->id;
+    }
+
+    public function test_form_penjualan_menampilkan_isi_dari_foto_nota(): void
+    {
+        $this->sebagai('kasir')->get(route('penjualan.form'))
+            ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_nota_penjualan_ikut_terlampir(): void
+    {
+        $this->sebagai('kasir')->post(route('penjualan.simpan'), [
+            'tanggal' => '2026-12-18',
+            'cara_bayar' => 'tunai',
+            'akun_kas_id' => AkunKas::firstOrFail()->id,
+            'baris' => [[
+                'barang_id' => '',
+                'akun_id' => $this->akunPendapatan(),
+                'deskripsi' => 'Jasa pasang',
+                'qty' => 1,
+                'harga' => 250_000,
+                'diskon_persen' => 0,
+            ]],
+            'bukti' => UploadedFile::fake()->image('pesanan.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $faktur = \App\Models\Penjualan::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'Penjualan')->where('objek_id', $faktur->id)->count());
+    }
+
+    public function test_akun_terakhir_per_pelanggan_diusulkan_di_penjualan(): void
+    {
+        $pelanggan = Kontak::create(['nama' => 'Bu Rina', 'jenis' => 'pelanggan']);
+        $akun = $this->akunPendapatan();
+
+        app(\App\Services\PenjualanService::class)->buat([
+            'tanggal' => now()->toDateString(),
+            'cara_bayar' => 'tunai',
+            'akun_kas_id' => AkunKas::firstOrFail()->id,
+            'kontak_id' => $pelanggan->id,
+        ], [['akun_id' => $akun, 'deskripsi' => 'Jasa', 'qty' => 1, 'harga' => 100_000]]);
+
+        $this->sebagai('kasir')->get(route('penjualan.form'))
+            ->assertOk()
+            ->assertViewHas('saranAkun', fn ($saran) => ($saran[$pelanggan->id] ?? null) == $akun);
+    }
 }
