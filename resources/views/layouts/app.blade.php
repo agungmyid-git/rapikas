@@ -19,14 +19,17 @@
                   transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0"
            :class="[menuTerbuka ? 'translate-x-0' : '-translate-x-full', samping ? '' : 'lg:w-16']">
 
-        <div class="flex items-center gap-3 border-b border-white/10 px-5 py-4" :class="samping ? '' : 'lg:justify-center lg:px-2'">
-            <x-logo varian="lambang" terang tinggi="h-9" class="shrink-0" />
-            <div class="min-w-0" :class="samping ? '' : 'lg:hidden'">
-                {{-- Tulisan dipotong dari logo asli (versi terang) supaya hurufnya sama persis. --}}
-                <img src="{{ asset('gambar/rapikas-tulisan-terang.png') }}" alt="RapiKas" class="h-6 w-auto max-w-none">
-                <img src="{{ asset('gambar/rapikas-slogan-terang.png') }}" alt="Kas Rapi, Bisnis Hepi" class="mt-1 h-2 w-auto max-w-none opacity-80">
-                <div class="mt-1.5 truncate text-xs text-slate-300">{{ $usahaAktif->nama }}</div>
+        <div class="border-b border-white/10 px-5 py-4" :class="samping ? '' : 'lg:px-2'">
+            {{-- Lambang dan blok tulisan+slogan sama tinggi (h-10 = h-7 + gap-1 + h-2), supaya simetris. --}}
+            <div class="flex items-center gap-3" :class="samping ? '' : 'lg:justify-center'">
+                <x-logo varian="lambang" terang tinggi="h-10" class="shrink-0" />
+                <div class="flex flex-col items-start gap-1" :class="samping ? '' : 'lg:hidden'">
+                    {{-- Tulisan dipotong dari logo asli (versi terang) supaya hurufnya sama persis. --}}
+                    <img src="{{ asset('gambar/rapikas-tulisan-terang.png') }}" alt="RapiKas" class="h-7 w-auto max-w-none">
+                    <img src="{{ asset('gambar/rapikas-slogan-terang.png') }}" alt="Kas Rapi, Bisnis Hepi" class="h-2 w-auto max-w-none opacity-80">
+                </div>
             </div>
+            <div class="mt-3 truncate text-sm font-medium text-slate-200" :class="samping ? '' : 'lg:hidden'">{{ $usahaAktif->nama }}</div>
         </div>
 
         @if ($usahaAktif->status !== 'aktif')
