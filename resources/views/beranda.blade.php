@@ -28,7 +28,8 @@
     <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
         <a href="{{ url('/') }}" class="flex shrink-0 items-center gap-2">
             <x-logo varian="lambang" tinggi="h-9" />
-            <span class="text-2xl font-bold tracking-tight"><span class="text-rapi-700">Rapi</span><span class="text-kas-500">Kas</span></span>
+            {{-- Tulisan dipotong dari logo asli supaya hurufnya sama persis. --}}
+            <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-6 w-auto">
         </a>
 
         <div class="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
@@ -42,7 +43,7 @@
         <div class="flex items-center gap-2">
             <a href="{{ route('login') }}" class="tombol-biasa">Masuk</a>
             @if ($daftar)
-                <a href="{{ route('daftar') }}" class="tombol-utama">Daftar<span class="hidden sm:inline">&nbsp;gratis</span></a>
+                <a href="{{ route('daftar') }}" class="tombol-utama">Daftar<span class="hidden sm:inline">gratis</span></a>
             @endif
         </div>
     </nav>
@@ -303,7 +304,7 @@
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500 md:flex-row">
         <div class="flex items-center gap-3">
             <x-logo varian="lambang" tinggi="h-7" />
-            <span class="text-lg font-bold tracking-tight"><span class="text-rapi-700">Rapi</span><span class="text-kas-500">Kas</span></span>
+            <img src="{{ asset('gambar/rapikas-tulisan.png') }}" alt="RapiKas" class="h-4 w-auto">
             <span class="hidden sm:inline">&middot;</span>
             <span class="hidden sm:inline">Pembukuan SAK EMKM untuk UMKM Indonesia</span>
         </div>
