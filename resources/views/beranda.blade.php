@@ -26,7 +26,10 @@
 {{-- ============================================================ Navigasi --}}
 <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
     <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
-        <a href="{{ url('/') }}" class="shrink-0"><x-logo varian="lambang" tinggi="h-9" /></a>
+        <a href="{{ url('/') }}" class="flex shrink-0 items-center gap-2">
+            <x-logo varian="lambang" tinggi="h-9" />
+            <span class="text-2xl font-bold tracking-tight"><span class="text-rapi-700">Rapi</span><span class="text-kas-500">Kas</span></span>
+        </a>
 
         <div class="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
             <a href="#cara-kerja" class="hover:text-rapi-700">Cara kerja</a>
@@ -39,7 +42,7 @@
         <div class="flex items-center gap-2">
             <a href="{{ route('login') }}" class="tombol-biasa">Masuk</a>
             @if ($daftar)
-                <a href="{{ route('daftar') }}" class="tombol-utama hidden sm:inline-flex">Daftar gratis</a>
+                <a href="{{ route('daftar') }}" class="tombol-utama">Daftar<span class="hidden sm:inline">&nbsp;gratis</span></a>
             @endif
         </div>
     </nav>
@@ -300,7 +303,9 @@
     <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-slate-500 md:flex-row">
         <div class="flex items-center gap-3">
             <x-logo varian="lambang" tinggi="h-7" />
-            <span>Pembukuan SAK EMKM untuk UMKM Indonesia</span>
+            <span class="text-lg font-bold tracking-tight"><span class="text-rapi-700">Rapi</span><span class="text-kas-500">Kas</span></span>
+            <span class="hidden sm:inline">&middot;</span>
+            <span class="hidden sm:inline">Pembukuan SAK EMKM untuk UMKM Indonesia</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <a href="{{ $docs }}" target="_blank" rel="noopener" class="hover:text-rapi-700">Dokumentasi</a>
