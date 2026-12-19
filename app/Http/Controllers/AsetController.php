@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\MelampirkanBukti;
 use App\Models\Akun;
 use App\Models\AkunKas;
 use App\Models\AsetTetap;
@@ -14,6 +15,8 @@ use Illuminate\Validation\Rule;
 /** Aset tetap dan penyusutan bulanannya. */
 class AsetController extends Controller
 {
+    use MelampirkanBukti;
+
     public function __construct(
         private PenyusutanService $penyusutan,
         private NomorService $nomor,
@@ -77,18 +80,19 @@ class AsetController extends Controller
             'umur_bulan' => 'umur manfaat',
             'akun_lawan_id' => 'sumber pembayaran',
         ]);
+        $this->sahkanBukti($request);
 
         $akunLawan = (int) $data['akun_lawan_id'];
         unset($data['akun_lawan_id']);
 
-        $data['kode'] = $data['kode'] ?: $this->nomor->berikutnya('aset', $data['tanggal_perolehan']);
+        $data['kode'] = ($data['kode'] ?? null) ?: $this->nomor->berikutnya('aset', $data['tanggal_perolehan']);
         $data['metode'] = 'garis_lurus';
 
         $aset = $this->penyusutan->catatPerolehan($data, $akunLawan);
 
-        return redirect()->route('aset.show', $aset)->with('pesan',
+        return $this->lampirkanBukti($request, $aset, redirect()->route('aset.show', $aset)->with('pesan',
             "{$aset->nama} tercatat. Penyusutan Rp ".rupiah($aset->penyusutanPerBulan())
-            .' per bulan akan dihitung mulai bulan depan.');
+            .' per bulan akan dihitung mulai bulan depan.'));
     }
 
     public function susutkan(Request $request)

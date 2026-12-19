@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AsetTetap;
 use App\Models\Jurnal;
 use App\Models\Lampiran;
 use App\Models\Pembayaran;
@@ -73,6 +74,7 @@ class LampiranService
         'Jurnal' => Jurnal::class,
         'ReturPenjualan' => ReturPenjualan::class,
         'ReturPembelian' => ReturPembelian::class,
+        'AsetTetap' => AsetTetap::class,
     ];
 
     public function __construct(

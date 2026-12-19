@@ -4,10 +4,13 @@
 
 @section('isi')
 
-    <form method="POST" action="{{ route('aset.simpan') }}"
+    <form method="POST" action="{{ route('aset.simpan') }}" enctype="multipart/form-data"
           x-data="{ harga: 0, residu: 0, umur: 48 }"
           class="mx-auto max-w-2xl space-y-4">
         @csrf
+
+        <x-foto-nota keterangan="Foto nota atau faktur pembelian asetnya. Tanggal, harga, nama barang, dan nomor notanya dicoba dibaca otomatis; fotonya ikut tersimpan sebagai bukti perolehan."
+                     :opsi="['mode' => 'aset']" />
 
         <div class="kartu space-y-4 p-5">
             <div class="grid gap-4 sm:grid-cols-3">

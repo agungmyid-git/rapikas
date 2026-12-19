@@ -277,4 +277,57 @@ class FotoNotaTest extends TestCase
         $this->bukaLagi();
         $this->assertSame(0, \App\Models\Pembayaran::count());
     }
+
+    // ---------------------------------------------------------- aset tetap
+
+    public function test_form_aset_menampilkan_isi_dari_foto_nota(): void
+    {
+        $this->sebagai('akuntan')->get(route('aset.form'))
+            ->assertOk()->assertSee('Isi dari foto nota')->assertSee('name="bukti"', false)
+            ->assertSee('multipart/form-data', false);
+    }
+
+    public function test_foto_nota_aset_ikut_terlampir_dan_tampil(): void
+    {
+        $akunAset = Akun::detail()->where('sub_kelompok', 'aset_tetap')->where('kontra', false)->firstOrFail();
+        $akunAkumulasi = Akun::detail()->where('sub_kelompok', 'aset_tetap')->where('kontra', true)->firstOrFail();
+
+        $this->sebagai('akuntan')->post(route('aset.simpan'), [
+            'nama' => 'Kulkas 2 pintu',
+            'tanggal_perolehan' => '2026-12-18',
+            'harga_perolehan' => 4_800_000,
+            'nilai_residu' => 0,
+            'umur_bulan' => 48,
+            'akun_aset_id' => $akunAset->id,
+            'akun_akumulasi_id' => $akunAkumulasi->id,
+            'akun_beban_id' => Akun::where('kode', '6-1105')->value('id'),
+            'akun_lawan_id' => AkunKas::firstOrFail()->akun_id,
+            'bukti' => UploadedFile::fake()->image('faktur-kulkas.jpg', 800, 1200),
+        ])->assertRedirect()->assertSessionHasNoErrors()->assertSessionMissing('galat');
+
+        $this->bukaLagi();
+        $aset = \App\Models\AsetTetap::latest('id')->firstOrFail();
+        $this->assertSame(1, Lampiran::where('objek_jenis', 'AsetTetap')->where('objek_id', $aset->id)->count());
+
+        $this->sebagai('akuntan')->get(route('aset.show', $aset))
+            ->assertOk()->assertSee('Bukti perolehan')->assertSee('faktur-kulkas.jpg');
+    }
+
+    public function test_berkas_bukan_bukti_ditolak_dan_aset_tidak_tercatat(): void
+    {
+        $this->sebagai('akuntan')->post(route('aset.simpan'), [
+            'nama' => 'Kulkas',
+            'tanggal_perolehan' => '2026-12-18',
+            'harga_perolehan' => 4_800_000,
+            'umur_bulan' => 48,
+            'akun_aset_id' => Akun::detail()->where('sub_kelompok', 'aset_tetap')->where('kontra', false)->value('id'),
+            'akun_akumulasi_id' => Akun::detail()->where('sub_kelompok', 'aset_tetap')->where('kontra', true)->value('id'),
+            'akun_beban_id' => Akun::where('kode', '6-1105')->value('id'),
+            'akun_lawan_id' => AkunKas::firstOrFail()->akun_id,
+            'bukti' => UploadedFile::fake()->create('skrip.exe', 10),
+        ])->assertSessionHasErrors('bukti');
+
+        $this->bukaLagi();
+        $this->assertSame(0, \App\Models\AsetTetap::count());
+    }
 }

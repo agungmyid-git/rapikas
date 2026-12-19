@@ -113,6 +113,8 @@
                 </dl>
             </div>
 
+            <x-lampiran :objek="$aset" judul="Bukti perolehan" />
+
             @if ($aset->status === 'aktif' && boleh('admin', 'akuntan'))
                 <form method="POST" action="{{ route('aset.lepas', $aset) }}" class="kartu space-y-3 p-4"
                       onsubmit="return confirm('Lepas aset ini? Selisih dengan nilai bukunya akan dibukukan sebagai untung atau rugi pelepasan.')">

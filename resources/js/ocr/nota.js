@@ -33,7 +33,7 @@ export default (opsi = {}) => ({
     kontak: opsi.kontak || [],
     saranAkun: opsi.saranAkun || {},
 
-    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur
+    mode: opsi.mode || 'kas',            // kas | pembelian | penjualan | jurnal | pembayaran | retur | aset
     barang: opsi.barang || [],
 
     /** Formulir tempat kotak foto ini berada; semua isian dicari di sana. */
@@ -121,7 +121,18 @@ export default (opsi = {}) => ({
         };
         const kosong = (id) => !this.cakupan().querySelector(`#${id}`)?.value;
 
-        if (this.mode === 'retur') {
+        if (this.mode === 'aset') {
+            if (hasil.total) atur('harga_perolehan', hasil.total, 'harga perolehan');
+            if (hasil.tanggal) atur('tanggal_perolehan', hasil.tanggal, 'tanggal perolehan');
+            // Nama aset hanya diambil bila notanya berisi satu barang — kalau lebih,
+            // tidak jelas yang mana asetnya.
+            const baris = uraiBaris(this.teks);
+            if (baris.length === 1 && kosong('nama')) atur('nama', baris[0].deskripsi, 'nama aset');
+            if (kosong('keterangan') && (hasil.toko || hasil.nomor)) {
+                const teks = [hasil.toko && `Dibeli di ${hasil.toko}`, hasil.nomor && `nota ${hasil.nomor}`].filter(Boolean).join(', ');
+                atur('keterangan', teks, 'keterangan');
+            }
+        } else if (this.mode === 'retur') {
             // Hanya barang yang cocok dengan baris dokumen asal; jumlahnya saja yang dipakai.
             const baris = uraiBaris(this.teks, this.barang).filter((b) => b.barang_id);
             if (baris.length) {
