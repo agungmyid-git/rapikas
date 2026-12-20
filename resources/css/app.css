@@ -161,3 +161,7 @@
 .dokumen-legal ul { @apply list-disc space-y-1.5 pl-5; }
 .dokumen-legal a { @apply font-medium text-rapi-700 hover:underline; }
 .dokumen-legal .kecil { @apply text-xs text-slate-500; }
+
+/* Grafik SVG mengecil mengikuti lebar kartu; di layar sempit teks sumbu
+   diperbesar dalam satuan gambar supaya tetap terbaca (±11px di HP). */
+@media (max-width: 639px) { .grafik-teks { font-size: 18px; } }

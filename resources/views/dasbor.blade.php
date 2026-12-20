@@ -34,6 +34,24 @@
         @endforeach
     </div>
 
+    {{-- ----------------------------------------------------------- Grafik --}}
+    <div class="mt-4 grid gap-4 lg:grid-cols-5">
+        <div class="kartu p-4 lg:col-span-3">
+            <div class="mb-3 flex items-baseline justify-between gap-2">
+                <h2 class="font-medium">Penjualan dan beban</h2>
+                <span class="text-xs text-slate-500">6 bulan terakhir</span>
+            </div>
+            <x-grafik.kolom-bulanan :data="$bulanan" />
+        </div>
+        <div class="kartu p-4 lg:col-span-2">
+            <div class="mb-3 flex items-baseline justify-between gap-2">
+                <h2 class="font-medium">Saldo uang</h2>
+                <span class="text-xs text-slate-500">30 hari terakhir, semua tempat uang</span>
+            </div>
+            <x-grafik.garis-saldo :data="$saldoHarian" />
+        </div>
+    </div>
+
     @if ($ringkasan['piutang_jatuh_tempo'] > 0)
         <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <strong>Rp {{ rupiah($ringkasan['piutang_jatuh_tempo'], 0) }}</strong> piutang sudah lewat jatuh tempo.

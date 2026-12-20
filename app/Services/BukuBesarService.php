@@ -208,6 +208,31 @@ class BukuBesarService
      *
      * @param  array<int,int>  $akunIds
      */
+    /**
+     * Mutasi bersih (debit dikurangi kredit) sekelompok akun per tanggal.
+     * Dipakai grafik saldo harian di dasbor; satu kueri untuk seluruh rentang.
+     *
+     * @return array<string, float> 'Y-m-d' => debit - kredit
+     */
+    public function mutasiHarian(array $akunIds, string $dari, string $sampai): array
+    {
+        if ($akunIds === []) {
+            return [];
+        }
+
+        return DB::connection('tenant')->table('jurnal_baris as b')
+            ->join('jurnal as j', 'j.id', '=', 'b.jurnal_id')
+            ->whereIn('b.akun_id', $akunIds)
+            ->where('j.status', Jurnal::DIPOSTING)
+            ->whereDate('j.tanggal', '>=', $dari)
+            ->whereDate('j.tanggal', '<=', $sampai)
+            ->groupByRaw('DATE(j.tanggal)')
+            ->selectRaw('DATE(j.tanggal) as hari, COALESCE(SUM(b.debit),0) - COALESCE(SUM(b.kredit),0) as bersih')
+            ->pluck('bersih', 'hari')
+            ->map(fn ($n) => round((float) $n, 2))
+            ->all();
+    }
+
     private function jumlahBaris(array $akunIds, ?string $sejak, ?string $sampai): Collection
     {
         if ($akunIds === []) {
